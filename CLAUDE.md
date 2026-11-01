@@ -25,7 +25,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - UI: Compose for TV `androidx.tv:tv-material:1.1.0` — do NOT add `androidx.compose.material3` (mixing causes odd behaviour)
 - Prayer times: `com.batoulapps.adhan:adhan2:0.0.7`, `CalculationMethod.UMM_AL_QURA` (Fajr 18.5°, Isha = Maghrib + 90 min; +30 min in Ramadan)
 - Hijri date + Ramadan detection: `java.time.chrono.HijrahDate` (Umm al-Qura based, no extra lib)
-- Settings: DataStore (dependency added, not wired yet)
+- Settings: DataStore Preferences (`data/SettingsRepository.kt`)
 - Owner prefers native tooling and minimal dependencies.
 
 ## Hardware facts / risks
@@ -34,6 +34,25 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   the clock can be wrong after a power cut → wrong prayer times. This is the #1 risk.
 - No GPS on TV devices; location = choose city / enter coordinates once at setup.
 - Google TV may block auto-start after boot (`BootReceiver`) — verify on real hardware.
+
+## Implemented (v0.1)
+- First-run setup / settings screen, fully remote-operable, persisted with DataStore
+  (mosque name, bundled Saudi city list, iqama per prayer, Friday khutbah duration, pre-adhan,
+  in-prayer duration, optional post-prayer adhkar, per-prayer minute corrections, Hijri offset, digit style)
+- Phases: Normal, PreAdhan, Adhan (visual only), IqamaCountdown, Khutbah (Friday), InPrayer, AfterPrayer
+- Ramadan: Isha +30 min, header greeting
+- Clock-sanity guard (year < 2026 → "device time is wrong" screen; OK opens date settings)
+- Kiosk: screen kept on, BACK ignored on the display
+- Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
+- Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
+- 14 unit tests (phase engine, Friday, adhkar, Ramadan, adjustments, clock guard)
+
+## Emulator
+- AVD `MsajedTV` = system-images;android-36;google-tv;x86_64, device tv_1080p
+- Start: `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd MsajedTV`
+- Preview any moment (debug builds only — shifts the app clock, not the device):
+  `adb shell am start -S -n com.msajed.tv/.MainActivity --es demo_at 2026-11-06T12:15:00`
+- Long-press OK: `adb shell input keyevent --longpress 23`
 
 ## Commands (PowerShell, from D:\msajed)
 - Build + tests: `.\gradlew.bat testDebugUnitTest assembleDebug`
@@ -48,16 +67,17 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - `MainActivity` keeps screen on, RTL, 1-second ticker
 
 ## Roadmap (next steps)
-1. First-run setup screen (remote-friendly): mosque name, city list (bundled offline) or coordinates, iqama minutes per prayer → DataStore
-2. Clock-sanity guard: if system time is implausible, show "set the time" instead of wrong times
-3. Friday mode (khutbah), Ramadan mode (taraweeh), post-prayer adhkar, night screen-off between Isha and Fajr
+1. Review all Quran/hadith texts against a verified source; expand content
+2. Ramadan taraweeh display, night dimming between Isha and Fajr, announcements area
+3. Real banner/icon artwork
 4. Bundled Arabic font (open license) for consistent rendering
 5. Optional USB GPS receiver for offline time + location
 6. Backend sync (when any connection is available, e.g. phone hotspot): content, iqama times, announcements; later central multi-mosque dashboard
 7. Admin phone app configuring the screen over local network (no internet)
 
+## Decisions from Ahmed
+- Landscape screens. Adhan is visual only.
+
 ## Open questions for Ahmed
-- Landscape or portrait screens?
-- Adhan audio or visual only? (default: visual only)
 - One mosque now, or multi-mosque product with central dashboard?
 - Which hardware will be bought for production?

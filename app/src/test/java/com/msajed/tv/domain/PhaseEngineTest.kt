@@ -1,48 +1,98 @@
 package com.msajed.tv.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class PhaseEngineTest {
 
     private val zone = ZoneId.of("Asia/Riyadh")
-    private val date = LocalDate.of(2026, 11, 2)
-    private fun at(h: Int, m: Int) = ZonedDateTime.of(date, java.time.LocalTime.of(h, m), zone)
 
-    private val day = DayTimes(
-        date = date,
-        fajr = at(5, 0), sunrise = at(6, 20), dhuhr = at(12, 0),
-        asr = at(15, 10), maghrib = at(17, 40), isha = at(19, 10),
-    )
+    private fun dayOf(date: LocalDate): DayTimes {
+        fun at(h: Int, m: Int) = ZonedDateTime.of(date, LocalTime.of(h, m), zone)
+        return DayTimes(
+            date = date,
+            fajr = at(5, 0), sunrise = at(6, 20), dhuhr = at(12, 0),
+            asr = at(15, 10), maghrib = at(17, 40), isha = at(19, 10),
+        )
+    }
+
+    private val monday = LocalDate.of(2026, 11, 2)
+    private val friday = LocalDate.of(2026, 11, 6)
     private val cfg = MosqueConfig()
-    private val tomorrowFajr = at(5, 0).plusDays(1)
 
-    private fun phase(h: Int, m: Int) = PhaseEngine.phaseAt(at(h, m), day, tomorrowFajr, cfg)
+    private fun phase(date: LocalDate, h: Int, m: Int, c: MosqueConfig = cfg): ScreenPhase {
+        val day = dayOf(date)
+        return PhaseEngine.phaseAt(
+            ZonedDateTime.of(date, LocalTime.of(h, m), zone), day, day.fajr.plusDays(1), c,
+        )
+    }
 
-    @Test fun normalBeforeDhuhr() =
-        assertEquals(ScreenPhase.Normal(Prayer.DHUHR, at(12, 0)), phase(10, 0))
+    @Test fun normalBeforeDhuhr() {
+        val p = phase(monday, 10, 0)
+        assertEquals(ScreenPhase.Normal(Prayer.DHUHR, dayOf(monday).dhuhr), p)
+    }
 
-    @Test fun preAdhan() = assertTrue(phase(11, 57) is ScreenPhase.PreAdhan)
+    @Test fun preAdhan() = assertTrue(phase(monday, 11, 57) is ScreenPhase.PreAdhan)
+    @Test fun adhan() = assertTrue(phase(monday, 12, 1) is ScreenPhase.Adhan)
+    @Test fun iqamaCountdown() = assertTrue(phase(monday, 12, 10) is ScreenPhase.IqamaCountdown)
+    @Test fun inPrayer() = assertTrue(phase(monday, 12, 25) is ScreenPhase.InPrayer)
+    @Test fun backToNormalAfter20Minutes() = assertTrue(phase(monday, 12, 40) is ScreenPhase.Normal)
 
-    @Test fun adhan() = assertTrue(phase(12, 1) is ScreenPhase.Adhan)
+    @Test fun maghribShortIqama() {
+        assertTrue(phase(monday, 17, 45) is ScreenPhase.IqamaCountdown)
+        assertTrue(phase(monday, 17, 50) is ScreenPhase.InPrayer)
+    }
 
-    @Test fun iqamaCountdown() =
-        assertEquals(ScreenPhase.IqamaCountdown(Prayer.DHUHR, at(12, 20)), phase(12, 10))
+    @Test fun afterIshaNextIsTomorrowFajr() {
+        val p = phase(monday, 21, 0)
+        assertEquals(ScreenPhase.Normal(Prayer.FAJR, dayOf(monday).fajr.plusDays(1)), p)
+    }
 
-    @Test fun inPrayer() = assertTrue(phase(12, 25) is ScreenPhase.InPrayer)
+    @Test fun fridayKhutbahThenPrayer() {
+        assertTrue(phase(friday, 12, 0) is ScreenPhase.Adhan)
+        assertTrue(phase(friday, 12, 10) is ScreenPhase.Khutbah)
+        assertTrue(phase(friday, 12, 35) is ScreenPhase.InPrayer)
+        assertTrue(phase(friday, 12, 55) is ScreenPhase.Normal)
+        assertEquals("الجمعة", dayOf(friday).nameOf(Prayer.DHUHR))
+        assertEquals("الظهر", dayOf(monday).nameOf(Prayer.DHUHR))
+    }
 
-    @Test fun backToNormalAfter20Minutes() = assertTrue(phase(12, 40) is ScreenPhase.Normal)
+    @Test fun adhkarOnlyWhenEnabled() {
+        assertTrue(phase(monday, 12, 42) is ScreenPhase.Normal)
+        val withAdhkar = cfg.copy(postPrayerAdhkarMinutes = 5)
+        assertTrue(phase(monday, 12, 42, withAdhkar) is ScreenPhase.AfterPrayer)
+        assertTrue(phase(monday, 12, 46, withAdhkar) is ScreenPhase.Normal)
+    }
 
-    @Test fun afterIshaNextIsTomorrowFajr() =
-        assertEquals(ScreenPhase.Normal(Prayer.FAJR, tomorrowFajr), phase(21, 0))
+    @Test fun clockGuard() {
+        assertFalse(PhaseEngine.isClockPlausible(ZonedDateTime.of(2000, 1, 1, 0, 0, 0, 0, zone)))
+        assertTrue(PhaseEngine.isClockPlausible(ZonedDateTime.of(2026, 11, 2, 0, 0, 0, 0, zone)))
+    }
 
-    @Test fun jeddahDhuhrIsPlausible() {
-        val t = PrayerCalculator.compute(date, cfg)
+    @Test fun jeddahUmmAlQura() {
+        val t = PrayerCalculator.compute(monday, cfg)
         assertTrue("dhuhr=${t.dhuhr}", t.dhuhr.hour == 11 || t.dhuhr.hour == 12)
-        assertTrue("isha 90min after maghrib", java.time.Duration.between(t.maghrib, t.isha).toMinutes() == 90L)
+        assertEquals(90L, Duration.between(t.maghrib, t.isha).toMinutes())
+    }
+
+    @Test fun ramadanIshaIs120() {
+        // 1 Ramadan 1448 AH ≈ Feb 2027 (Umm al-Qura); find it via HijrahDate to stay calendar-exact.
+        val ramadanDay = java.time.chrono.HijrahDate.of(1448, 9, 10).let { LocalDate.from(it) }
+        assertTrue(PrayerCalculator.isRamadan(ramadanDay))
+        val t = PrayerCalculator.compute(ramadanDay, cfg)
+        assertEquals(120L, Duration.between(t.maghrib, t.isha).toMinutes())
+    }
+
+    @Test fun adjustmentsApplied() {
+        val base = PrayerCalculator.compute(monday, cfg)
+        val adj = PrayerCalculator.compute(monday, cfg.copy(adjustments = mapOf(Prayer.FAJR to 2)))
+        assertEquals(2L, Duration.between(base.fajr, adj.fajr).toMinutes())
     }
 }

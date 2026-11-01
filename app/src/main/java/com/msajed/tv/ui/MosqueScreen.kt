@@ -1,6 +1,9 @@
 package com.msajed.tv.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,15 +35,11 @@ import com.msajed.tv.data.ContentItem
 import com.msajed.tv.domain.DayTimes
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.Prayer
+import com.msajed.tv.domain.PrayerCalculator
 import com.msajed.tv.domain.ScreenPhase
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.ZonedDateTime
-
-private val Bg = Color(0xFF061A14)
-private val Gold = Color(0xFFD4AF37)
-private val Soft = Color(0xFFE8E2D0)
-private val CardBg = Color(0xFF0B2E23)
 
 @Composable
 fun MosqueScreen(
@@ -51,23 +50,34 @@ fun MosqueScreen(
     f: Formatters,
 ) {
     Box(Modifier.fillMaxSize().background(Bg)) {
-        AnimatedContent(targetState = phase::class, label = "phase") { _ ->
+        AnimatedContent(
+            targetState = phase::class,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "phase",
+        ) { _ ->
             when (phase) {
                 is ScreenPhase.Normal -> NormalLayout(now, today, phase, cfg, f)
                 is ScreenPhase.PreAdhan -> MessageLayout(
                     now, f,
-                    title = "اقترب أذان صلاة ${phase.prayer.arabic}",
+                    title = "اقترب أذان صلاة ${today.nameOf(phase.prayer)}",
                     countdown = Duration.between(now, phase.adhanAt),
                     items = Content.preAdhan,
                 )
-                is ScreenPhase.Adhan -> AdhanLayout(phase.prayer)
+                is ScreenPhase.Adhan -> AdhanLayout(today.nameOf(phase.prayer))
                 is ScreenPhase.IqamaCountdown -> MessageLayout(
                     now, f,
-                    title = "الإقامة لصلاة ${phase.prayer.arabic} بعد",
+                    title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
                     countdown = Duration.between(now, phase.iqamaAt),
                     items = Content.betweenAdhanAndIqama,
                 )
+                is ScreenPhase.Khutbah -> KhutbahLayout(now, f)
                 is ScreenPhase.InPrayer -> InPrayerLayout(now, f)
+                is ScreenPhase.AfterPrayer -> MessageLayout(
+                    now, f,
+                    title = "أذكار بعد الصلاة",
+                    countdown = null,
+                    items = Content.afterPrayer,
+                )
             }
         }
     }
@@ -81,35 +91,50 @@ private fun NormalLayout(
     cfg: MosqueConfig,
     f: Formatters,
 ) {
+    val date = now.toLocalDate()
+    // After Isha the "next" prayer is tomorrow's Fajr; Friday naming follows the next adhan's day.
+    val nextName = if (phase.nextAdhan.toLocalDate() == today.date) today.nameOf(phase.next)
+    else phase.next.arabic
+
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp),
+        Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(cfg.mosqueName, color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text(cfg.mosqueName, color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                if (PrayerCalculator.isRamadan(date)) {
+                    Text("رمضان مبارك", color = Soft.copy(alpha = .8f), fontSize = 16.sp)
+                }
+            }
             Column(horizontalAlignment = Alignment.End) {
-                Text(f.hijri(now.toLocalDate()), color = Soft, fontSize = 26.sp)
-                Text(f.gregorian(now.toLocalDate()), color = Soft.copy(alpha = .7f), fontSize = 20.sp)
+                Text(f.hijri(date), color = Soft, fontSize = 20.sp)
+                Text(f.gregorian(date), color = Soft.copy(alpha = .7f), fontSize = 15.sp)
             }
         }
 
         Spacer(Modifier.weight(1f))
-        BigClock(now, f, size = 150)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "متبقي على أذان ${phase.next.arabic}  ${f.countdown(Duration.between(now, phase.nextAdhan))}",
-            color = Gold, fontSize = 40.sp,
-        )
+        BigClock(now, f, size = 110)
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("متبقي على أذان $nextName  ", color = Soft, fontSize = 24.sp)
+            Text(
+                f.countdown(Duration.between(now, phase.nextAdhan)),
+                color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+            )
+        }
         Spacer(Modifier.weight(1f))
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (p in Prayer.entries) {
                 val adhan = today.adhanOf(p)
+                val jumuah = today.isFriday && p == Prayer.DHUHR
                 PrayerCard(
-                    name = p.arabic,
+                    name = today.nameOf(p),
                     adhan = f.time(adhan),
-                    iqama = f.time(adhan.plusMinutes((cfg.iqamaMinutes[p] ?: 20).toLong())),
-                    highlighted = p == phase.next,
+                    sub = if (jumuah) "الخطبة بعد الأذان"
+                    else "الإقامة ${f.time(adhan.plusMinutes(cfg.iqamaOf(p).toLong()))}",
+                    highlighted = p == phase.next && phase.nextAdhan.toLocalDate() == today.date,
                     modifier = Modifier.weight(1f),
                 )
                 if (p == Prayer.FAJR) {
@@ -124,22 +149,22 @@ private fun NormalLayout(
 private fun PrayerCard(
     name: String,
     adhan: String,
-    iqama: String?,
+    sub: String?,
     highlighted: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(14.dp)
     Column(
         modifier
             .background(if (highlighted) Gold else CardBg, shape)
             .border(2.dp, Gold.copy(alpha = .5f), shape)
-            .padding(vertical = 18.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val c = if (highlighted) Bg else Soft
-        Text(name, color = c, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(adhan, color = c, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-        Text(iqama?.let { "الإقامة $it" } ?: " ", color = c.copy(alpha = .75f), fontSize = 20.sp)
+        Text(name, color = c, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(adhan, color = c, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(sub ?: " ", color = c.copy(alpha = .75f), fontSize = 13.sp)
     }
 }
 
@@ -159,44 +184,68 @@ private fun MessageLayout(
     now: ZonedDateTime,
     f: Formatters,
     title: String,
-    countdown: Duration,
+    countdown: Duration?,
     items: List<ContentItem>,
 ) {
-    var index by remember { mutableIntStateOf(0) }
+    var index by remember(items) { mutableIntStateOf(0) }
     LaunchedEffect(items) {
-        while (items.isNotEmpty()) {
+        while (items.size > 1) {
             delay(15_000)
             index = (index + 1) % items.size
         }
     }
     Column(
-        Modifier.fillMaxSize().padding(48.dp),
+        Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
-        Text(title, color = Soft, fontSize = 48.sp)
-        Text(f.countdown(countdown), color = Gold, fontSize = 160.sp, fontWeight = FontWeight.Bold)
-        items.getOrNull(index)?.let { item ->
+        Text(title, color = Soft, fontSize = 36.sp)
+        if (countdown != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(item.text, color = Soft, fontSize = 44.sp, textAlign = TextAlign.Center)
-                if (item.source.isNotBlank()) {
-                    Text(item.source, color = Soft.copy(alpha = .6f), fontSize = 22.sp)
+                Text(f.countdown(countdown), color = Gold, fontSize = 120.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (countdown.toHours() > 0) "ساعة : دقيقة : ثانية" else "دقيقة : ثانية",
+                    color = Soft.copy(alpha = .5f), fontSize = 16.sp,
+                )
+            }
+        }
+        items.getOrNull(index)?.let { item ->
+            AnimatedContent(targetState = item, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "item") { it ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(it.text, color = Soft, fontSize = 32.sp, textAlign = TextAlign.Center, lineHeight = 50.sp)
+                    if (it.source.isNotBlank()) {
+                        Text(it.source, color = Soft.copy(alpha = .6f), fontSize = 16.sp)
+                    }
                 }
             }
         }
-        Text(f.clock(now), color = Soft.copy(alpha = .6f), fontSize = 36.sp)
+        Text(f.clock(now), color = Soft.copy(alpha = .6f), fontSize = 17.sp)
     }
 }
 
 @Composable
-private fun AdhanLayout(prayer: Prayer) {
+private fun AdhanLayout(prayerName: String) {
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("حان الآن موعد أذان", color = Soft, fontSize = 64.sp)
-        Text("صلاة ${prayer.arabic}", color = Gold, fontSize = 140.sp, fontWeight = FontWeight.Bold)
+        Text("حان الآن موعد أذان", color = Soft, fontSize = 44.sp)
+        Text("صلاة $prayerName", color = Gold, fontSize = 96.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun KhutbahLayout(now: ZonedDateTime, f: Formatters) {
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        Text("خطبة الجمعة", color = Gold.copy(alpha = .8f), fontSize = 64.sp, fontWeight = FontWeight.Bold)
+        Text(Content.khutbah.text, color = Soft.copy(alpha = .8f), fontSize = 42.sp)
+        Text(Content.khutbah.source, color = Soft.copy(alpha = .5f), fontSize = 18.sp, textAlign = TextAlign.Center)
+        Text(f.clock(now), color = Soft.copy(alpha = .4f), fontSize = 28.sp)
     }
 }
 
@@ -204,6 +253,25 @@ private fun AdhanLayout(prayer: Prayer) {
 private fun InPrayerLayout(now: ZonedDateTime, f: Formatters) {
     // Dimmed, nothing but the clock — avoids distracting worshippers.
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        Text(f.clock(now), color = Soft.copy(alpha = .55f), fontSize = 260.sp, fontWeight = FontWeight.Bold)
+        Text(f.clock(now), color = Soft.copy(alpha = .55f), fontSize = 190.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Shown when the device clock is clearly wrong (power cut without RTC and no network). */
+@Composable
+fun ClockInvalidScreen() {
+    Column(
+        Modifier.fillMaxSize().background(Bg).padding(40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("وقت الجهاز غير صحيح", color = Gold, fontSize = 50.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(24.dp))
+        Text(
+            "لن تُعرض أوقات الصلاة حتى يُضبط التاريخ والوقت.\nاضغط زر موافق في الريموت لفتح إعدادات الوقت.",
+            color = Soft, fontSize = 24.sp, textAlign = TextAlign.Center, lineHeight = 38.sp,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text("القائمة أو الضغط المطوّل على موافق: إعدادات المسجد", color = Soft.copy(alpha = .6f), fontSize = 17.sp)
     }
 }

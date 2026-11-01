@@ -1,5 +1,6 @@
 package com.msajed.tv.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -22,6 +23,8 @@ data class DayTimes(
     val maghrib: ZonedDateTime,
     val isha: ZonedDateTime,
 ) {
+    val isFriday: Boolean get() = date.dayOfWeek == DayOfWeek.FRIDAY
+
     fun adhanOf(p: Prayer): ZonedDateTime = when (p) {
         Prayer.FAJR -> fajr
         Prayer.DHUHR -> dhuhr
@@ -29,14 +32,18 @@ data class DayTimes(
         Prayer.MAGHRIB -> maghrib
         Prayer.ISHA -> isha
     }
+
+    /** Display name: Dhuhr becomes Jumuah on Fridays. */
+    fun nameOf(p: Prayer): String = if (isFriday && p == Prayer.DHUHR) "الجمعة" else p.arabic
 }
 
 /**
- * Per-mosque settings. Stored on the device (DataStore) — later synced from the backend.
- * Defaults are placeholders for development (Jeddah).
+ * Per-mosque settings, stored on the device (DataStore).
+ * Defaults are a sensible starting point for a Saudi mosque.
  */
 data class MosqueConfig(
     val mosqueName: String = "مسجد",
+    val cityName: String = "جدة",
     val latitude: Double = 21.5433,
     val longitude: Double = 39.1728,
     val zoneId: ZoneId = ZoneId.of("Asia/Riyadh"),
@@ -48,15 +55,23 @@ data class MosqueConfig(
         Prayer.MAGHRIB to 10,
         Prayer.ISHA to 20,
     ),
+    /** Friday: minutes from adhan until the prayer starts (khutbah duration). */
+    val jumuahMinutes: Int = 30,
     /** Show supplications this many minutes before adhan. */
     val preAdhanMinutes: Int = 5,
-    /** How long the "adhan now" screen stays up. Must be shorter than every iqama interval. */
+    /** How long the "adhan now" screen stays up. Clamped to the iqama interval. */
     val adhanDisplayMinutes: Int = 3,
     /** Clock-only screen duration after iqama. */
     val inPrayerMinutes: Int = 20,
+    /** Post-prayer adhkar screen after the prayer screen ends. 0 = off. */
+    val postPrayerAdhkarMinutes: Int = 0,
     /** Extra minutes added to Isha during Ramadan (Umm al-Qura: 90 → 120). */
     val ramadanIshaExtraMinutes: Int = 30,
-    /** Manual per-prayer corrections in minutes (official tables sometimes differ by 1–2 min). */
+    /** Manual per-prayer corrections in minutes (to match the official calendar exactly). */
     val adjustments: Map<Prayer, Int> = emptyMap(),
+    /** Shift the displayed Hijri date (moon-sighting announcements). */
+    val hijriOffsetDays: Int = 0,
     val useArabicDigits: Boolean = true,
-)
+) {
+    fun iqamaOf(p: Prayer) = iqamaMinutes[p] ?: 20
+}

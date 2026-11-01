@@ -14,11 +14,17 @@ sealed interface ScreenPhase {
     /** Adhan moment (visual only — the muezzin calls live). */
     data class Adhan(val prayer: Prayer, val iqamaAt: ZonedDateTime) : ScreenPhase
 
-    /** Between adhan and iqama: countdown + rotating verses/supplications. */
+    /** Between adhan and iqama: countdown + rotating verses / supplications. */
     data class IqamaCountdown(val prayer: Prayer, val iqamaAt: ZonedDateTime) : ScreenPhase
 
-    /** Prayer in progress: everything hidden except a large clock. */
+    /** Friday: khutbah in progress — ask worshippers to listen. */
+    data class Khutbah(val endsAt: ZonedDateTime) : ScreenPhase
+
+    /** Prayer in progress: everything hidden except a large dim clock. */
     data class InPrayer(val prayer: Prayer, val endsAt: ZonedDateTime) : ScreenPhase
+
+    /** Optional post-prayer adhkar. */
+    data class AfterPrayer(val prayer: Prayer, val endsAt: ZonedDateTime) : ScreenPhase
 }
 
 object PhaseEngine {
@@ -31,17 +37,29 @@ object PhaseEngine {
     ): ScreenPhase {
         for (p in Prayer.entries) {
             val adhan = today.adhanOf(p)
-            val iqama = adhan.plusMinutes((cfg.iqamaMinutes[p] ?: 20).toLong())
-            val prayerEnd = iqama.plusMinutes(cfg.inPrayerMinutes.toLong())
-            val adhanEnd = minOf(adhan.plusMinutes(cfg.adhanDisplayMinutes.toLong()), iqama)
             val preStart = adhan.minusMinutes(cfg.preAdhanMinutes.toLong())
+            val jumuah = today.isFriday && p == Prayer.DHUHR
 
-            when {
-                now.inRange(preStart, adhan) -> return ScreenPhase.PreAdhan(p, adhan)
-                now.inRange(adhan, adhanEnd) -> return ScreenPhase.Adhan(p, iqama)
-                now.inRange(adhanEnd, iqama) -> return ScreenPhase.IqamaCountdown(p, iqama)
-                now.inRange(iqama, prayerEnd) -> return ScreenPhase.InPrayer(p, prayerEnd)
+            val iqama = adhan.plusMinutes(
+                (if (jumuah) cfg.jumuahMinutes else cfg.iqamaOf(p)).toLong()
+            )
+            val prayerEnd = iqama.plusMinutes(cfg.inPrayerMinutes.toLong())
+            val adhkarEnd = prayerEnd.plusMinutes(cfg.postPrayerAdhkarMinutes.toLong())
+
+            if (now.inRange(preStart, adhan)) return ScreenPhase.PreAdhan(p, adhan)
+
+            if (jumuah) {
+                // Jumuah: adhan is followed directly by the khutbah.
+                val adhanEnd = minOf(adhan.plusMinutes(1), iqama)
+                if (now.inRange(adhan, adhanEnd)) return ScreenPhase.Adhan(p, iqama)
+                if (now.inRange(adhanEnd, iqama)) return ScreenPhase.Khutbah(iqama)
+            } else {
+                val adhanEnd = minOf(adhan.plusMinutes(cfg.adhanDisplayMinutes.toLong()), iqama)
+                if (now.inRange(adhan, adhanEnd)) return ScreenPhase.Adhan(p, iqama)
+                if (now.inRange(adhanEnd, iqama)) return ScreenPhase.IqamaCountdown(p, iqama)
             }
+            if (now.inRange(iqama, prayerEnd)) return ScreenPhase.InPrayer(p, prayerEnd)
+            if (now.inRange(prayerEnd, adhkarEnd)) return ScreenPhase.AfterPrayer(p, adhkarEnd)
         }
         val next = Prayer.entries.firstOrNull { today.adhanOf(it).isAfter(now) }
         return if (next != null) {
@@ -50,6 +68,9 @@ object PhaseEngine {
             ScreenPhase.Normal(Prayer.FAJR, tomorrowFajr)
         }
     }
+
+    /** A wall clock earlier than this means the device lost its time (no RTC, no network). */
+    fun isClockPlausible(now: ZonedDateTime): Boolean = now.year >= 2026
 
     private fun ZonedDateTime.inRange(start: ZonedDateTime, end: ZonedDateTime) =
         !isBefore(start) && isBefore(end)
