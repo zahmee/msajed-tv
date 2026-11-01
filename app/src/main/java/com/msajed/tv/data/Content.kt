@@ -1,0 +1,28 @@
+package com.msajed.tv.data
+
+/**
+ * Rotating texts shown before adhan and during the iqama countdown.
+ * TODO: move to a local DB synced from the backend.
+ * IMPORTANT: every Quran verse / hadith must be reviewed against a verified source before release.
+ */
+data class ContentItem(val text: String, val source: String)
+
+object Content {
+
+    val preAdhan = listOf(
+        ContentItem(
+            "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا",
+            "سورة النساء ١٠٣",
+        ),
+        ContentItem(
+            "حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَىٰ وَقُومُوا لِلَّهِ قَانِتِينَ",
+            "سورة البقرة ٢٣٨",
+        ),
+    )
+
+    val betweenAdhanAndIqama = listOf(
+        ContentItem("الدعاء لا يُرد بين الأذان والإقامة", "رواه أبو داود والترمذي"),
+        ContentItem("فضلاً أغلق جوالك قبل الدخول في الصلاة", ""),
+        ContentItem("استووا واعتدلوا وسدوا الفُرَج", ""),
+    )
+}
