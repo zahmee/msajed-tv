@@ -1,0 +1,67 @@
+package com.msajed.tv.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.*
+import com.msajed.tv.domain.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.IOException
+
+class SettingsRepositoryTest {
+    private class MemoryStore(initial: Preferences = emptyPreferences()) : DataStore<Preferences> {
+        private val state = MutableStateFlow(initial)
+        var fail = false
+        override val data: Flow<Preferences> get() = state
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+            if (fail) throw IOException("Disk full")
+            return transform(state.value).also { state.value = it }
+        }
+    }
+
+    @Test fun allStylesSurviveRepositoryRecreation() = runBlocking {
+        for (style in DisplayStyle.entries) {
+            val store = MemoryStore()
+            val cfg = MosqueConfig(mosqueName = "مسجد الاختبار", displayStyle = style, latitude = 18.3, longitude = 42.7333)
+            SettingsRepository(store).save(cfg)
+            val restored = SettingsRepository(store).snapshot.first().config!!
+            assertEquals(style, restored.displayStyle)
+            assertEquals(cfg.mosqueName, restored.mosqueName)
+            assertEquals(cfg.latitude, restored.latitude, 0.0)
+        }
+    }
+
+    @Test fun existingAndUnknownStylesFallBackWithoutLosingSettings() = runBlocking {
+        for (style in listOf(null, "FUTURE_STYLE")) {
+            val prefs = mutablePreferencesOf(booleanPreferencesKey("configured") to true,
+                stringPreferencesKey("mosque_name") to "المسجد القديم")
+            if (style != null) prefs[stringPreferencesKey("display_style")] = style
+            val result = SettingsRepository(MemoryStore(prefs)).snapshot.first().config!!
+            assertEquals(DisplayStyle.CLASSIC, result.displayStyle)
+            assertEquals("المسجد القديم", result.mosqueName)
+        }
+    }
+
+    @Test fun failedSaveDoesNotReplacePreviousSettings() = runBlocking {
+        val store = MemoryStore()
+        val repo = SettingsRepository(store)
+        repo.save(MosqueConfig(displayStyle = DisplayStyle.NIGHT))
+        store.fail = true
+        try {
+            repo.save(MosqueConfig(displayStyle = DisplayStyle.LIGHT))
+            fail("Expected storage failure")
+        } catch (_: IOException) { }
+        assertEquals(DisplayStyle.NIGHT, repo.snapshot.first().config!!.displayStyle)
+    }
+
+    @Test fun confirmingClockPreservesMosqueAndStyle() = runBlocking {
+        val store = MemoryStore()
+        val repo = SettingsRepository(store)
+        repo.save(MosqueConfig(displayStyle = DisplayStyle.LIGHT))
+        val anchor = ClockAnchor(1_800_000_000_000, 12345, 10)
+        repo.confirmClock(anchor)
+        assertEquals(anchor, SettingsRepository(store).snapshot.first().clockAnchor)
+        assertEquals(DisplayStyle.LIGHT, repo.snapshot.first().config!!.displayStyle)
+    }
+}

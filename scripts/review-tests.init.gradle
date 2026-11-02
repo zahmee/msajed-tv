@@ -1,0 +1,17 @@
+// Optional verification runner for environments that block Gradle's loopback test worker.
+// Uses the normal Android unit-test compilation and resolved runtime classpath.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.project(':app')
+    def tests = app.tasks.named('testDebugUnitTest').get()
+    app.tasks.register('reviewUnitTests', JavaExec) {
+        dependsOn(tests.taskDependencies.getDependencies(tests))
+        classpath = tests.classpath
+        mainClass = 'org.junit.runner.JUnitCore'
+        args 'com.msajed.tv.domain.GeoTest',
+             'com.msajed.tv.domain.PhaseEngineTest',
+             'com.msajed.tv.domain.ClockTrustTest',
+             'com.msajed.tv.domain.PrayerCalendarTest',
+             'com.msajed.tv.ui.FormattersTest',
+             'com.msajed.tv.data.SettingsRepositoryTest'
+    }
+}

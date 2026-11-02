@@ -13,6 +13,12 @@ enum class Prayer(val arabic: String) {
     ISHA("العشاء"),
 }
 
+enum class DisplayStyle(val arabic: String, val description: String) {
+    CLASSIC("التراثية", "أخضر وذهبي • ساعة وسطية وصف للمواقيت"),
+    NIGHT("الليلية", "أزرق داكن • ساعة كبيرة وجدول جانبي"),
+    LIGHT("المضيئة", "عاجي وزيتي • بطاقات وجدول واضح"),
+}
+
 /** Times for one day, already converted to the mosque's time zone. */
 data class DayTimes(
     val date: LocalDate,
@@ -72,6 +78,7 @@ data class MosqueConfig(
     /** Shift the displayed Hijri date (moon-sighting announcements). */
     val hijriOffsetDays: Int = 0,
     val useArabicDigits: Boolean = true,
+    val displayStyle: DisplayStyle = DisplayStyle.CLASSIC,
 ) {
     fun iqamaOf(p: Prayer) = iqamaMinutes[p] ?: 20
 }

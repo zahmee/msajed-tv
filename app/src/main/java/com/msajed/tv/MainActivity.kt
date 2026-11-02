@@ -1,6 +1,7 @@
 package com.msajed.tv
 
 import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.provider.Settings
@@ -19,6 +20,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +38,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.tv.material3.MaterialTheme
 import com.msajed.tv.data.SettingsRepository
+import com.msajed.tv.data.SettingsSnapshot
+import com.msajed.tv.data.DeviceClock
+import com.msajed.tv.domain.ClockAnchor
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.PhaseEngine
 import com.msajed.tv.domain.PrayerCalculator
@@ -43,8 +48,12 @@ import com.msajed.tv.ui.ClockInvalidScreen
 import com.msajed.tv.ui.Formatters
 import com.msajed.tv.ui.MosqueScreen
 import com.msajed.tv.ui.SettingsScreen
+import com.msajed.tv.ui.StatusScreen
+import com.msajed.tv.ui.ClockVerificationScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
+import java.io.IOException
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDateTime
@@ -85,39 +94,73 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Loaded(val cfg: MosqueConfig?)
+private data class Loaded(val snapshot: SettingsSnapshot? = null, val error: String? = null)
 
 @Composable
 private fun App(repo: SettingsRepository, demoOffset: Duration) {
-    val loaded by remember { repo.config.map { Loaded(it) } }.collectAsState(initial = null)
+    var retry by remember { mutableIntStateOf(0) }
+    val loaded by remember(retry) {
+        repo.snapshot.map { Loaded(snapshot = it) }.catch { e ->
+            if (e is IOException) emit(Loaded(error = "تعذّرت قراءة إعدادات المسجد. لم تُستبدل بياناتك. تحقق من مساحة التخزين وأعد المحاولة."))
+            else throw e
+        }
+    }.collectAsState(initial = null)
     var editing by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val state = loaded ?: return // still reading settings (a few ms)
-    val cfg = state.cfg
+    if (state.error != null) {
+        StatusScreen("تعذّرت قراءة الإعدادات", state.error, "إعادة المحاولة") { retry++ }
+        return
+    }
+    val snapshot = state.snapshot ?: return
+    val cfg = snapshot.config
 
     if (cfg == null || editing) {
         SettingsScreen(
             initial = cfg ?: MosqueConfig(),
             onSave = {
-                scope.launch { repo.save(it) }
-                editing = false
+                if (!saving) scope.launch {
+                    saving = true
+                    saveError = null
+                    try {
+                        repo.save(it)
+                        editing = false
+                    } catch (_: IOException) {
+                        saveError = "تعذّر الحفظ. بقيت تعديلاتك هنا؛ تحقق من مساحة التخزين ثم أعد المحاولة."
+                    } finally { saving = false }
+                }
             },
-            onCancel = if (cfg != null) ({ editing = false }) else null,
+            onCancel = if (cfg != null) ({ editing = false; saveError = null }) else null,
+            saving = saving,
+            storageError = saveError,
         )
     } else {
-        Display(cfg, demoOffset, onOpenSettings = { editing = true })
+        Display(cfg, demoOffset, snapshot.clockAnchor, repo, onOpenSettings = { editing = true; saveError = null })
     }
 }
 
 @Composable
-private fun Display(cfg: MosqueConfig, demoOffset: Duration, onOpenSettings: () -> Unit) {
+private fun Display(cfg: MosqueConfig, demoOffset: Duration, clockAnchor: ClockAnchor?, repo: SettingsRepository, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val now by rememberNow(cfg.zoneId, demoOffset)
     val clockOk = PhaseEngine.isClockPlausible(now)
     val zoneOk = PhaseEngine.isDeviceZoneCorrect(now, ZoneId.systemDefault())
+    val deviceClock = remember { DeviceClock(context) }
+    val scope = rememberCoroutineScope()
+    var clockSaving by remember { mutableStateOf(false) }
+    var clockError by remember { mutableStateOf<String?>(null) }
+    var confirmed by remember { mutableStateOf<ClockAnchor?>(null) }
+    val trusted = if (!demoOffset.isZero) true else deviceClock.trusted(confirmed ?: clockAnchor)
+    fun openDateSettings() {
+        try { context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS)) }
+        catch (_: ActivityNotFoundException) { clockError = "افتح إعدادات التاريخ والوقت من قائمة الجهاز." }
+        catch (_: SecurityException) { clockError = "لا يسمح الجهاز بفتح ضبط الوقت من التطبيق. افتحه من قائمة الجهاز." }
+    }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(clockOk, zoneOk, trusted) { if (clockOk && zoneOk && trusted) focus.requestFocus() }
 
     // Kiosk behaviour: BACK never leaves the display.
     BackHandler { }
@@ -139,9 +182,7 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, onOpenSettings: () 
                     }
                     // Short press acts on release, so a long press still reaches the mosque settings.
                     e.type == KeyEventType.KeyUp && ok && !native.isCanceled && !(clockOk && zoneOk) -> {
-                        context.startActivity(
-                            Intent(Settings.ACTION_DATE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
+                        openDateSettings()
                         true
                     }
                     else -> false
@@ -149,8 +190,28 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, onOpenSettings: () 
             }
             .focusable(),
     ) {
-        if (!clockOk) {
-            ClockInvalidScreen()
+        if (!clockOk || !zoneOk || !trusted) {
+            ClockVerificationScreen(now, canConfirm = clockOk && zoneOk, saving = clockSaving, error = clockError,
+                message = when {
+                    !clockOk -> "تاريخ الجهاز خارج النطاق المدعوم. اضبط التاريخ والوقت أولاً."
+                    !zoneOk -> "اضبط المنطقة الزمنية على توقيت السعودية أولاً."
+                    else -> "لم يتوفر وقت مستقل موثوق، أو أُعيد تشغيل الجهاز، أو تغيّرت الساعة. قارن التاريخ والوقت بهاتفك قبل اعتماد المواقيت."
+                },
+                onDateSettings = ::openDateSettings,
+                onConfirm = {
+                    if (!clockSaving) scope.launch {
+                        clockSaving = true
+                        clockError = null
+                        try {
+                            val anchor = deviceClock.anchor()
+                            repo.confirmClock(anchor)
+                            deviceClock.confirmForSession(anchor)
+                            confirmed = anchor
+                            if (!deviceClock.trusted(anchor)) clockError = "وقت الجهاز يخالف الوقت الشبكي المتاح. اضبط الساعة ثم أعد المحاولة."
+                        } catch (_: IOException) { clockError = "تعذّر حفظ تأكيد الوقت. أعد المحاولة." }
+                        finally { clockSaving = false }
+                    }
+                })
         } else {
             val date = now.toLocalDate()
             val f = remember(cfg) { Formatters(cfg.useArabicDigits, cfg.hijriOffsetDays) }

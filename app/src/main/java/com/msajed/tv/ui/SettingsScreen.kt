@@ -2,6 +2,11 @@ package com.msajed.tv.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import androidx.core.net.toUri
+import android.provider.Settings
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +64,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.tv.material3.Text
 import com.msajed.tv.data.Cities
 import com.msajed.tv.data.DetectResult
@@ -67,6 +74,7 @@ import com.msajed.tv.domain.CoordinateInput
 import com.msajed.tv.domain.Geo
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.Prayer
+import com.msajed.tv.domain.DisplayStyle
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -81,6 +89,8 @@ fun SettingsScreen(
     initial: MosqueConfig,
     onSave: (MosqueConfig) -> Unit,
     onCancel: (() -> Unit)?,
+    saving: Boolean = false,
+    storageError: String? = null,
 ) {
     var c by remember { mutableStateOf(initial) }
     val f = remember(c.useArabicDigits) { Formatters(c.useArabicDigits) }
@@ -88,6 +98,12 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { first.requestFocus() }
 
     val context = LocalContext.current
+    var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var startupError by remember { mutableStateOf<String?>(null) }
+    LifecycleResumeEffect(Unit) {
+        overlayGranted = Settings.canDrawOverlays(context)
+        onPauseOrDispose { }
+    }
     val scope = rememberCoroutineScope()
     var detecting by remember { mutableStateOf(false) }
     var locStatus by remember { mutableStateOf<String?>(null) }
@@ -124,6 +140,7 @@ fun SettingsScreen(
     }
 
     fun save() {
+        if (saving) return
         if (coordsError != null) {
             saveError = "صحّح الإحداثيات في قسم موقع المسجد أولاً"
             return
@@ -131,8 +148,8 @@ fun SettingsScreen(
         onSave(c)
     }
 
-    BackHandler(enabled = onCancel != null) {
-        if (c != initial) confirmLeave = true else onCancel?.invoke()
+    BackHandler(enabled = onCancel != null || saving) {
+        if (!saving) { if (c != initial) confirmLeave = true else onCancel?.invoke() }
     }
 
     fun detectLocation() {
@@ -177,6 +194,7 @@ fun SettingsScreen(
 
     // Compose's TV default keeps the focused row 30% down the screen, which pushes the title off
     // the top; scroll only as far as needed instead.
+    DisplayTheme(c.displayStyle) {
     CompositionLocalProvider(LocalBringIntoViewSpec provides MinimalScroll) {
         Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -220,9 +238,11 @@ fun SettingsScreen(
                         onLat = { typeCoords(it, lngText) },
                         onLng = { typeCoords(latText, it) },
                         onDone = {
-                            coordsEditor = false
-                            latText = ""
-                            lngText = ""
+                            if (coordsError == null) {
+                                coordsEditor = false
+                                latText = ""
+                                lngText = ""
+                            }
                         },
                     )
                 }
@@ -242,6 +262,22 @@ fun SettingsScreen(
                     onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
 
                 Section("الشاشات")
+                ActionRow("صلاحية التشغيل بعد إعادة التشغيل", if (overlayGranted) "ممنوحة" else "تحتاج تفعيل") {
+                    try {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
+                    } catch (_: ActivityNotFoundException) {
+                        startupError = "هذا الجهاز لا يعرض صفحة الصلاحية. استخدم أداة التثبيت المرفقة، ثم اختبر فصل الكهرباء وإعادتها."
+                    } catch (_: SecurityException) {
+                        startupError = "الجهاز منع فتح صفحة الصلاحية. استخدم أداة التثبيت المرفقة."
+                    }
+                }
+                Text("يلزم اختبار بدء التشغيل على الجهاز الفعلي. قد يحتاج الوقت تأكيداً بعد إعادة التشغيل دون إنترنت.", color = Soft.copy(alpha = .75f), fontSize = 17.sp)
+                startupError?.let { Text(it, color = Gold, fontSize = 18.sp) }
+                StepperRow("تصميم الواجهة", c.displayStyle.arabic,
+                    onDec = { c = c.copy(displayStyle = DisplayStyle.entries[(c.displayStyle.ordinal - 1).mod(DisplayStyle.entries.size)]) },
+                    onInc = { c = c.copy(displayStyle = DisplayStyle.entries[(c.displayStyle.ordinal + 1).mod(DisplayStyle.entries.size)]) })
+                Text(c.displayStyle.description, color = Soft, fontSize = 18.sp)
+                StylePreview(c.displayStyle)
                 StepperRow("الأدعية قبل الأذان", minutes(c.preAdhanMinutes),
                     onDec = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes - 1).coerceIn(0, 30)) },
                     onInc = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes + 1).coerceIn(0, 30)) })
@@ -268,9 +304,10 @@ fun SettingsScreen(
 
                 Spacer(Modifier.height(16.dp))
                 saveError?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                storageError?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ActionButton("حفظ", primary = true) { save() }
-                    if (onCancel != null) ActionButton("إلغاء", primary = false) { onCancel() }
+                    ActionButton(if (saving) "جارٍ الحفظ…" else "حفظ", primary = true) { save() }
+                    if (onCancel != null) ActionButton("إلغاء", primary = false) { if (!saving) onCancel() }
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -283,6 +320,14 @@ fun SettingsScreen(
             onDiscard = { confirmLeave = false; onCancel?.invoke() },
             onStay = { confirmLeave = false },
         )
+    }
+    if (saving) {
+        Dialog(onDismissRequest = {}) {
+            Box(Modifier.background(Bg, rowShape).padding(32.dp)) {
+                Text("جارٍ حفظ الإعدادات…", color = Soft, fontSize = 26.sp)
+            }
+        }
+    }
     }
 }
 
@@ -325,7 +370,8 @@ private fun MosqueConfig.withCity(step: Int): MosqueConfig {
 private fun coord(x: Double) = "%.4f".format(Locale.ROOT, x)
 
 /** Latitude first, as Google Maps shows it; the LTR isolate keeps that order inside RTL text. */
-private fun coordinatePair(lat: Double, lng: Double) = "⁦${coord(lat)}, ${coord(lng)}⁩"
+private fun coordinatePair(lat: Double, lng: Double): String =
+    BidiFormatter.getInstance(true).unicodeWrap("${coord(lat)}, ${coord(lng)}", TextDirectionHeuristicsCompat.LTR)
 
 private fun MosqueConfig.withIqama(p: Prayer, step: Int) =
     copy(iqamaMinutes = iqamaMinutes + (p to (iqamaOf(p) + step).coerceIn(1, 60)))
@@ -491,7 +537,7 @@ private fun CoordinatesEditor(
 }
 
 @Composable
-private fun ActionButton(
+internal fun ActionButton(
     text: String,
     primary: Boolean,
     modifier: Modifier = Modifier,

@@ -84,6 +84,26 @@ class PhaseEngineTest {
         assertFalse(PhaseEngine.isDeviceZoneCorrect(now, ZoneId.of("Asia/Dubai")))
     }
 
+    @Test fun implausibleFutureDateIsRejected() {
+        assertFalse(PhaseEngine.isClockPlausible(ZonedDateTime.of(9999, 1, 1, 0, 0, 0, 0, zone)))
+    }
+
+    @Test fun longMaghribCannotHideIshaOrResumeAfterIt() {
+        val c = cfg.copy(iqamaMinutes = cfg.iqamaMinutes + (Prayer.MAGHRIB to 60),
+            inPrayerMinutes = 60, postPrayerAdhkarMinutes = 30)
+        assertEquals(Prayer.ISHA, (phase(monday, 19, 6, c) as ScreenPhase.PreAdhan).prayer)
+        assertEquals(Prayer.ISHA, (phase(monday, 19, 10, c) as ScreenPhase.Adhan).prayer)
+        assertEquals(Prayer.ISHA, (phase(monday, 19, 20, c) as ScreenPhase.IqamaCountdown).prayer)
+        assertEquals(Prayer.ISHA, (phase(monday, 19, 30, c) as ScreenPhase.InPrayer).prayer)
+        assertTrue(phase(monday, 21, 0, c) is ScreenPhase.Normal)
+    }
+
+    @Test fun overlapBoundaryWorksWithPreAdhanDisabled() {
+        val c = cfg.copy(preAdhanMinutes = 0, iqamaMinutes = cfg.iqamaMinutes + (Prayer.MAGHRIB to 60), inPrayerMinutes = 60)
+        assertEquals(Prayer.MAGHRIB, (phase(monday, 19, 9, c) as ScreenPhase.InPrayer).prayer)
+        assertEquals(Prayer.ISHA, (phase(monday, 19, 10, c) as ScreenPhase.Adhan).prayer)
+    }
+
     @Test fun jeddahUmmAlQura() {
         val t = PrayerCalculator.compute(monday, cfg)
         assertTrue("dhuhr=${t.dhuhr}", t.dhuhr.hour == 11 || t.dhuhr.hour == 12)

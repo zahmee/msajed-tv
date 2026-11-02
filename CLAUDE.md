@@ -37,7 +37,17 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.1)
+## Implemented (v0.2)
+- Three persisted display styles: CLASSIC (green/gold), NIGHT (navy table), LIGHT (ivory grid).
+  Settings > screens > display style includes a miniature preview. Existing installs default to CLASSIC.
+- Clock trust: Android network-time cache when available; otherwise explicit date/time confirmation
+  bound to BOOT_COUNT and elapsedRealtime. Offline reboot requires re-confirmation. Wall-clock jumps
+  over 60 seconds invalidate confirmation; supported years 2026-2100. Do not silently bypass this.
+- Settings writes wait for success; read/write failures have Arabic recovery messages without resetting data.
+- Later pre-adhan intervals supersede long previous prayer/adhkar intervals; invalid coordinates cannot
+  be silently discarded with Done. Boot permission is visible in settings and checked during installation.
+- Android 12+ data extraction disabled to avoid transferring mosque/clock trust to another device.
+- Debug Compose previews: app/src/debug/java/com/msajed/tv/ui/DisplayPreviews.kt.
 - First-run setup / settings screen, fully remote-operable, persisted with DataStore
   (mosque name, location, iqama per prayer, Friday khutbah duration, pre-adhan,
   in-prayer duration, optional post-prayer adhkar, per-prayer minute corrections, Hijri offset, digit style)
@@ -52,13 +62,14 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   seconds only in the last minute (`Formatters.remaining`). PreAdhan/Iqama countdowns keep seconds
 - Phases: Normal, PreAdhan, Adhan (visual only), IqamaCountdown, Khutbah (Friday), InPrayer, AfterPrayer
 - Ramadan: Isha +30 min, header greeting (follows the Hijri offset setting)
-- Clock-sanity guard (year < 2026 → "device time is wrong" screen; OK opens date settings)
-- Time-zone guard: device zone offset ≠ mosque zone → warning on Normal screen; short OK opens date settings
+- Clock guard blocks prayer times until date/time can be trusted; see v0.2 notes above.
+- Time-zone guard blocks display until the device offset matches Saudi Arabia; date settings are accessible.
 - Release signing from git-ignored `keystore.properties` (see `keystore.properties.example`); unsigned without it
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 31 unit tests (phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
+- 46 unit tests (clock trust, style persistence and storage failure, 312 city/month samples,
+  overlap precedence, phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, nearest city, remaining-time wording)
 
 ## Emulator

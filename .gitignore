@@ -1,4 +1,5 @@
 .gradle/
+.gradle-review/
 .kotlin/
 build/
 app/build/

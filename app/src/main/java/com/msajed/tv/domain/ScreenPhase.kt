@@ -36,7 +36,12 @@ object PhaseEngine {
         tomorrowFajr: ZonedDateTime,
         cfg: MosqueConfig,
     ): ScreenPhase {
-        for (p in Prayer.entries) {
+        for ((index, p) in Prayer.entries.withIndex()) {
+            // A later prayer takes over permanently, including its pre-adhan interval.
+            val nextPrayer = Prayer.entries.getOrNull(index + 1)
+            if (nextPrayer != null && !now.isBefore(
+                    today.adhanOf(nextPrayer).minusMinutes(cfg.preAdhanMinutes.toLong())
+                )) continue
             val adhan = today.adhanOf(p)
             val preStart = adhan.minusMinutes(cfg.preAdhanMinutes.toLong())
             val jumuah = today.isFriday && p == Prayer.DHUHR
@@ -71,7 +76,7 @@ object PhaseEngine {
     }
 
     /** A wall clock earlier than this means the device lost its time (no RTC, no network). */
-    fun isClockPlausible(now: ZonedDateTime): Boolean = now.year >= 2026
+    fun isClockPlausible(now: ZonedDateTime): Boolean = now.year in 2026..2100
 
     /**
      * The device zone must match the mosque's: if someone set the wall clock by hand under a wrong

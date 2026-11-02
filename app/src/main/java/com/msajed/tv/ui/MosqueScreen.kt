@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
@@ -37,6 +38,7 @@ import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.Prayer
 import com.msajed.tv.domain.PrayerCalculator
 import com.msajed.tv.domain.ScreenPhase
+import com.msajed.tv.domain.DisplayStyle
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -50,14 +52,19 @@ fun MosqueScreen(
     f: Formatters,
     zoneWarning: Boolean = false,
 ) {
+    DisplayTheme(cfg.displayStyle) {
     Box(Modifier.fillMaxSize().background(Bg)) {
         AnimatedContent(
-            targetState = phase::class,
+            targetState = phase,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "phase",
-        ) { _ ->
+        ) { phase ->
             when (phase) {
-                is ScreenPhase.Normal -> NormalLayout(now, today, phase, cfg, f, zoneWarning)
+                is ScreenPhase.Normal -> when (cfg.displayStyle) {
+                    DisplayStyle.CLASSIC -> NormalLayout(now, today, phase, cfg, f, zoneWarning)
+                    DisplayStyle.NIGHT -> NightLayout(now, today, phase, cfg, f, zoneWarning)
+                    DisplayStyle.LIGHT -> LightLayout(now, today, phase, cfg, f, zoneWarning)
+                }
                 is ScreenPhase.PreAdhan -> MessageLayout(
                     now, f,
                     title = "اقترب أذان صلاة ${today.nameOf(phase.prayer)}",
@@ -82,6 +89,7 @@ fun MosqueScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -103,8 +111,9 @@ private fun NormalLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(cfg.mosqueName, color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f)) {
+                Text(cfg.mosqueName, color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (PrayerCalculator.isRamadan(date, cfg.hijriOffsetDays)) {
                     Text("رمضان مبارك", color = Soft.copy(alpha = .8f), fontSize = 16.sp)
                 }
@@ -178,7 +187,7 @@ private fun PrayerCard(
 }
 
 @Composable
-private fun BigClock(now: ZonedDateTime, f: Formatters, size: Int) {
+internal fun BigClock(now: ZonedDateTime, f: Formatters, size: Int) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(f.clock(now), color = Soft, fontSize = size.sp, fontWeight = FontWeight.Bold)
         Text(
@@ -251,10 +260,10 @@ private fun KhutbahLayout(now: ZonedDateTime, f: Formatters) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
-        Text("خطبة الجمعة", color = Gold.copy(alpha = .8f), fontSize = 64.sp, fontWeight = FontWeight.Bold)
-        Text(Content.khutbah.text, color = Soft.copy(alpha = .8f), fontSize = 42.sp)
-        Text(Content.khutbah.source, color = Soft.copy(alpha = .5f), fontSize = 18.sp, textAlign = TextAlign.Center)
-        Text(f.clock(now), color = Soft.copy(alpha = .4f), fontSize = 28.sp)
+        Text("خطبة الجمعة", color = Color(0xFFD4AF37), fontSize = 64.sp, fontWeight = FontWeight.Bold)
+        Text(Content.khutbah.text, color = Color.White.copy(alpha = .8f), fontSize = 42.sp)
+        Text(Content.khutbah.source, color = Color.White.copy(alpha = .5f), fontSize = 18.sp, textAlign = TextAlign.Center)
+        Text(f.clock(now), color = Color.White.copy(alpha = .4f), fontSize = 28.sp)
     }
 }
 
@@ -262,7 +271,7 @@ private fun KhutbahLayout(now: ZonedDateTime, f: Formatters) {
 private fun InPrayerLayout(now: ZonedDateTime, f: Formatters) {
     // Dimmed, nothing but the clock — avoids distracting worshippers.
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        Text(f.clock(now), color = Soft.copy(alpha = .55f), fontSize = 190.sp, fontWeight = FontWeight.Bold)
+        Text(f.clock(now), color = Color.White.copy(alpha = .55f), fontSize = 190.sp, fontWeight = FontWeight.Bold)
     }
 }
 
