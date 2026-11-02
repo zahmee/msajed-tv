@@ -21,6 +21,13 @@ class GeoTest {
 
     @Test fun swappedFieldsAreFixed() = assertEquals(jeddah, Geo.parseCoordinates("39.1728", "21.5433"))
 
+    @Test fun decimalComma() = assertEquals(jeddah, Geo.parseCoordinates("21,5433", "39,1728"))
+
+    @Test fun strayTrailingSeparator() = assertEquals(jeddah, Geo.parseCoordinates("21.5433,", " 39.1728 "))
+
+    @Test fun pairInFirstFieldIgnoresSecond() =
+        assertEquals(jeddah, Geo.parseCoordinates("21.5433 39.1728", "42.7333"))
+
     @Test fun rejectsBadInput() {
         assertEquals(CoordinateInput.Invalid, Geo.parseCoordinates("21.5", ""))
         assertEquals(CoordinateInput.Invalid, Geo.parseCoordinates("abc", "39.1"))

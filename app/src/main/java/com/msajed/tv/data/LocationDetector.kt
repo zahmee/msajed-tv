@@ -34,30 +34,34 @@ object LocationDetector {
         val lm = context.getSystemService(LocationManager::class.java) ?: return DetectResult.Unavailable
         if (!LocationManagerCompat.isLocationEnabled(lm)) return DetectResult.LocationOff
 
-        val providers = buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
-            add(LocationManager.NETWORK_PROVIDER)
-        }.filter { lm.isProviderEnabled(it) }
-        for (provider in providers) {
-            val fix = withTimeoutOrNull(20_000) { currentLocation(context, lm, provider) }
-            if (fix != null) return DetectResult.Found(fix.latitude, fix.longitude)
+        return try {
+            // A TV doesn't move: a fix the system already holds (e.g. from boot) is as good as a
+            // new one, and instant. On the Chromecast fresh requests returned nothing for 20 s.
+            val fix = lastKnown(lm) ?: withTimeoutOrNull(15_000) {
+                val provider = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)
+                ) LocationManager.FUSED_PROVIDER else LocationManager.NETWORK_PROVIDER
+                currentLocation(context, lm, provider)
+            } ?: lastKnown(lm) // another app may have obtained one meanwhile
+            fix?.let { DetectResult.Found(it.latitude, it.longitude) } ?: DetectResult.Unavailable
+        } catch (_: SecurityException) {
+            DetectResult.NoPermission // revoked meanwhile
+        } catch (_: IllegalArgumentException) {
+            DetectResult.Unavailable // provider missing on this device
         }
-        // Last resort: a recent fix obtained by any app.
-        val last = lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
-        return last?.let { DetectResult.Found(it.latitude, it.longitude) } ?: DetectResult.Unavailable
     }
+
+    @RequiresPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+    private fun lastKnown(lm: LocationManager): Location? =
+        lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
 
     @RequiresPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
     private suspend fun currentLocation(context: Context, lm: LocationManager, provider: String): Location? =
         suspendCancellableCoroutine { cont ->
             val signal = CancellationSignal()
             cont.invokeOnCancellation { signal.cancel() }
-            try {
-                LocationManagerCompat.getCurrentLocation(
-                    lm, provider, signal, ContextCompat.getMainExecutor(context),
-                ) { cont.resume(it) }
-            } catch (_: SecurityException) {
-                cont.resume(null) // permission revoked meanwhile
-            }
+            LocationManagerCompat.getCurrentLocation(
+                lm, provider, signal, ContextCompat.getMainExecutor(context),
+            ) { cont.resume(it) }
         }
 }

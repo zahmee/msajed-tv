@@ -19,17 +19,18 @@ sealed interface CoordinateInput {
 object Geo {
 
     /**
-     * Lenient parsing for TV keyboards: Arabic-Indic digits, the Arabic decimal sign, and both
-     * numbers typed into one field ("21.5433, 39.1728" as Google Maps shows them) are accepted.
-     * Swapped latitude/longitude is fixed silently — the Saudi ranges don't overlap.
+     * Lenient parsing for TV keyboards: Arabic-Indic digits, the Arabic decimal sign, a decimal
+     * comma ("21,5433"), and both numbers typed into the first field ("21.5433, 39.1728" as Google
+     * Maps shows them) are accepted. Swapped latitude/longitude is fixed silently — the Saudi
+     * ranges don't overlap.
      */
     fun parseCoordinates(latText: String, lngText: String): CoordinateInput {
-        val numbers = "${normalize(latText)} ${normalize(lngText)}"
-            .split(Regex("[\\s,،]+"))
-            .filter { it.isNotEmpty() }
-            .map { it.toDoubleOrNull() ?: return CoordinateInput.Invalid }
-        if (numbers.size != 2) return CoordinateInput.Invalid
-        val (a, b) = numbers
+        val first = numbersIn(latText) ?: return CoordinateInput.Invalid
+        val (a, b) = when (first.size) {
+            2 -> first
+            1 -> listOf(first[0], numbersIn(lngText)?.singleOrNull() ?: return CoordinateInput.Invalid)
+            else -> return CoordinateInput.Invalid
+        }
         return if (!isInSaudi(a, b) && isInSaudi(b, a)) check(b, a) else check(a, b)
     }
 
@@ -51,6 +52,17 @@ object Geo {
 
     /** ~11 m — far finer than prayer times need. */
     private fun round4(x: Double) = (x * 10_000).roundToLong() / 10_000.0
+
+    /** Numbers in one field; null if anything isn't a number. */
+    private fun numbersIn(text: String): List<Double>? {
+        val s = normalize(text).trim(' ', ',', '،')
+        if (s.isEmpty()) return emptyList()
+        // A single comma with no dot or space is a decimal comma; otherwise commas separate numbers.
+        if ('.' !in s && ' ' !in s && s.count { it == ',' } == 1) {
+            return s.replace(',', '.').toDoubleOrNull()?.let(::listOf)
+        }
+        return s.split(Regex("[\\s,،]+")).map { it.toDoubleOrNull() ?: return null }
+    }
 
     private fun normalize(s: String) = s.map {
         when (it) {

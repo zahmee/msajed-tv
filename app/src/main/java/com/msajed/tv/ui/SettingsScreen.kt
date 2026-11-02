@@ -56,6 +56,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.tv.material3.Text
 import com.msajed.tv.data.Cities
@@ -84,7 +86,6 @@ fun SettingsScreen(
     val f = remember(c.useArabicDigits) { Formatters(c.useArabicDigits) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
-    BackHandler(enabled = onCancel != null) { onCancel?.invoke() }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -94,28 +95,72 @@ fun SettingsScreen(
     var coordsEditor by remember { mutableStateOf<Boolean?>(null) }
     val coordsRow = remember { FocusRequester() }
     LaunchedEffect(coordsEditor) { if (coordsEditor == false) coordsRow.requestFocus() }
+    // Typed coordinates; an empty field means "keep the current value" (shown faded).
+    var latText by remember { mutableStateOf("") }
+    var lngText by remember { mutableStateOf("") }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    var confirmLeave by remember { mutableStateOf(false) }
+
+    fun typedCoords(lat: String, lng: String): CoordinateInput? =
+        if (lat.isBlank() && lng.isBlank()) null
+        else Geo.parseCoordinates(lat.ifBlank { coord(c.latitude) }, lng.ifBlank { coord(c.longitude) })
+
+    /** Valid input goes straight into the draft — there is no separate "apply" step to forget. */
+    fun typeCoords(lat: String, lng: String) {
+        latText = lat
+        lngText = lng
+        locStatus = null
+        saveError = null
+        val r = typedCoords(lat, lng)
+        if (r is CoordinateInput.Valid && (r.latitude != c.latitude || r.longitude != c.longitude)) {
+            c = c.copy(cityName = "", latitude = r.latitude, longitude = r.longitude)
+        }
+    }
+
+    val coordsError = if (coordsEditor != true) null else when (typedCoords(latText, lngText)) {
+        CoordinateInput.Invalid -> "اكتب رقمين، مثل: ${coordinatePair(21.5433, 39.1728)}"
+        CoordinateInput.OutsideSaudi -> "هذه الإحداثيات خارج المملكة، تأكد من الرقمين"
+        else -> null
+    }
+
+    fun save() {
+        if (coordsError != null) {
+            saveError = "صحّح الإحداثيات في قسم موقع المسجد أولاً"
+            return
+        }
+        onSave(c)
+    }
+
+    BackHandler(enabled = onCancel != null) {
+        if (c != initial) confirmLeave = true else onCancel?.invoke()
+    }
 
     fun detectLocation() {
         if (detecting) return
         detecting = true
-        locStatus = null
+        locStatus = "جارٍ تحديد الموقع، وقد يستغرق حتى ١٥ ثانية"
         scope.launch {
-            locStatus = when (val r = LocationDetector.detect(context)) {
-                is DetectResult.Found -> when (val v = Geo.check(r.latitude, r.longitude)) {
-                    is CoordinateInput.Valid -> {
-                        c = c.copy(cityName = "", latitude = v.latitude, longitude = v.longitude)
-                        val (city, km) = Cities.nearest(v.latitude, v.longitude)
-                        "تم تحديد الموقع: قرب ${city.name} (${f.number(km.roundToInt())} كم)"
+            try {
+                locStatus = when (val r = LocationDetector.detect(context)) {
+                    is DetectResult.Found -> when (val v = Geo.check(r.latitude, r.longitude)) {
+                        is CoordinateInput.Valid -> {
+                            c = c.copy(cityName = "", latitude = v.latitude, longitude = v.longitude)
+                            latText = ""
+                            lngText = ""
+                            val (city, km) = Cities.nearest(v.latitude, v.longitude)
+                            "تم تحديد الموقع: قرب ${city.name} (${f.number(km.roundToInt())} كم). اضغط حفظ لاعتماده"
+                        }
+                        else -> "الموقع المكتشف خارج المملكة، فلم يُستخدم"
                     }
-                    else -> "الموقع المكتشف خارج المملكة، فلم يُستخدم"
+                    DetectResult.NoPermission ->
+                        "لم يُسمح للتطبيق بالوصول إلى الموقع، ويمكن السماح من إعدادات الجهاز ثم التطبيقات"
+                    DetectResult.LocationOff -> "خدمة الموقع متوقفة في إعدادات الجهاز"
+                    DetectResult.Unavailable ->
+                        "تعذّر تحديد الموقع، ويحتاج غالباً اتصالاً بالإنترنت. اختر المدينة أو أدخل الإحداثيات"
                 }
-                DetectResult.NoPermission ->
-                    "لم يُسمح للتطبيق بالوصول إلى الموقع، ويمكن السماح من إعدادات الجهاز ثم التطبيقات"
-                DetectResult.LocationOff -> "خدمة الموقع متوقفة في إعدادات الجهاز"
-                DetectResult.Unavailable ->
-                    "تعذّر تحديد الموقع، ويحتاج غالباً اتصالاً بالإنترنت. اختر المدينة أو أدخل الإحداثيات"
+            } finally {
+                detecting = false
             }
-            detecting = false
         }
     }
     // Denied → detect() reports NoPermission.
@@ -154,10 +199,10 @@ fun SettingsScreen(
                 Section("موقع المسجد")
                 // Initial focus on the city row so the on-screen keyboard doesn't pop up on entry.
                 StepperRow("المدينة", c.cityName.ifEmpty { "موقع مخصص" },
-                    onDec = { c = c.withCity(-1); locStatus = null },
-                    onInc = { c = c.withCity(+1); locStatus = null },
+                    onDec = { c = c.withCity(-1); locStatus = null; latText = ""; lngText = "" },
+                    onInc = { c = c.withCity(+1); locStatus = null; latText = ""; lngText = "" },
                     modifier = Modifier.focusRequester(first))
-                ActionRow("تحديد الموقع تلقائياً", if (detecting) "جارٍ التحديد…" else "اضغط موافق") {
+                ActionRow("تحديد الموقع تلقائياً", if (detecting) "انتظر…" else "اضغط موافق") {
                     val perm = Manifest.permission.ACCESS_COARSE_LOCATION
                     if (ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED) {
                         detectLocation()
@@ -168,13 +213,18 @@ fun SettingsScreen(
                 ActionRow("الإحداثيات", coordinatePair(c.latitude, c.longitude),
                     modifier = Modifier.focusRequester(coordsRow)) { coordsEditor = true }
                 if (coordsEditor == true) {
-                    CoordinatesEditor(c.latitude, c.longitude,
-                        onApply = { lat, lng ->
-                            c = c.copy(cityName = "", latitude = lat, longitude = lng)
-                            locStatus = null
+                    CoordinatesEditor(
+                        latText, lngText,
+                        latPlaceholder = coord(c.latitude), lngPlaceholder = coord(c.longitude),
+                        error = coordsError,
+                        onLat = { typeCoords(it, lngText) },
+                        onLng = { typeCoords(latText, it) },
+                        onDone = {
                             coordsEditor = false
+                            latText = ""
+                            lngText = ""
                         },
-                        onCancel = { coordsEditor = false })
+                    )
                 }
                 val nearest = remember(c.latitude, c.longitude) { Cities.nearest(c.latitude, c.longitude) }
                 val note = locStatus ?: if (c.cityName.isEmpty()) {
@@ -217,11 +267,45 @@ fun SettingsScreen(
                     onInc = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays + 1).coerceIn(-2, 2)) })
 
                 Spacer(Modifier.height(16.dp))
+                saveError?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ActionButton("حفظ", primary = true) { onSave(c) }
+                    ActionButton("حفظ", primary = true) { save() }
                     if (onCancel != null) ActionButton("إلغاء", primary = false) { onCancel() }
                 }
                 Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (confirmLeave) {
+        LeaveDialog(
+            onSave = { confirmLeave = false; save() },
+            onDiscard = { confirmLeave = false; onCancel?.invoke() },
+            onStay = { confirmLeave = false },
+        )
+    }
+}
+
+/** BACK with unsaved changes: the Save button is far down the list, so offer it here. */
+@Composable
+private fun LeaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
+    Dialog(onDismissRequest = onStay, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        Column(
+            Modifier
+                .background(Bg, rowShape)
+                .border(2.dp, Gold, rowShape)
+                .padding(horizontal = 40.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text("لم تُحفظ التغييرات", color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            Text("هل تريد حفظها قبل الخروج؟", color = Soft, fontSize = 22.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ActionButton("حفظ", primary = true, modifier = Modifier.focusRequester(focus), onClick = onSave)
+                ActionButton("خروج بدون حفظ", primary = false, onClick = onDiscard)
+                ActionButton("متابعة التعديل", primary = false, onClick = onStay)
             }
         }
     }
@@ -364,21 +448,25 @@ private fun ActionRow(
     }
 }
 
-/** Inline editor opened from the coordinates row; validated on "تطبيق", BACK closes it. */
+/**
+ * Inline editor opened from the coordinates row. Stateless: the screen applies valid input to
+ * the draft as it is typed. Fields start empty with the current value faded, so typing replaces
+ * it without deleting first. "تم" or BACK closes it.
+ */
 @Composable
 private fun CoordinatesEditor(
-    lat: Double,
-    lng: Double,
-    onApply: (Double, Double) -> Unit,
-    onCancel: () -> Unit,
+    latText: String,
+    lngText: String,
+    latPlaceholder: String,
+    lngPlaceholder: String,
+    error: String?,
+    onLat: (String) -> Unit,
+    onLng: (String) -> Unit,
+    onDone: () -> Unit,
 ) {
-    // Start empty (current value shown faded) so typing replaces it without deleting first.
-    var latText by remember { mutableStateOf("") }
-    var lngText by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
     val firstField = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstField.requestFocus() }
-    BackHandler(onBack = onCancel)
+    BackHandler(onBack = onDone)
 
     Column(
         Modifier
@@ -389,37 +477,31 @@ private fun CoordinatesEditor(
     ) {
         Text(
             "من خرائط جوجل في الجوال: اضغط مطوّلاً على موقع المسجد فيظهر رقمان، " +
-                "الأول خط العرض والثاني خط الطول.",
+                "الأول خط العرض والثاني خط الطول. يُعتمد الموقع عند الضغط على حفظ.",
             color = Soft.copy(alpha = .75f), fontSize = 18.sp, lineHeight = 28.sp,
         )
-        TextRow("خط العرض", latText, { latText = it; error = null },
+        TextRow("خط العرض", latText, onLat,
             modifier = Modifier.focusRequester(firstField), numeric = true,
-            imeAction = ImeAction.Next, placeholder = coord(lat))
-        TextRow("خط الطول", lngText, { lngText = it; error = null }, numeric = true,
-            imeAction = ImeAction.Done, placeholder = coord(lng))
+            imeAction = ImeAction.Next, placeholder = latPlaceholder)
+        TextRow("خط الطول", lngText, onLng, numeric = true,
+            imeAction = ImeAction.Done, placeholder = lngPlaceholder)
         error?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ActionButton("تطبيق", primary = true) {
-                when (val r = Geo.parseCoordinates(latText, lngText)) {
-                    is CoordinateInput.Valid -> onApply(r.latitude, r.longitude)
-                    CoordinateInput.Invalid ->
-                        error = "اكتب رقمين، مثل: ${coordinatePair(21.5433, 39.1728)}"
-                    CoordinateInput.OutsideSaudi ->
-                        error = "هذه الإحداثيات خارج المملكة، تأكد من الرقمين"
-                }
-            }
-            ActionButton("إلغاء", primary = false, onClick = onCancel)
-        }
+        ActionButton("تم", primary = true, onClick = onDone)
     }
 }
 
 @Composable
-private fun ActionButton(text: String, primary: Boolean, onClick: () -> Unit) {
+private fun ActionButton(
+    text: String,
+    primary: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val shape = RoundedCornerShape(14.dp)
     Box(
-        Modifier
+        modifier
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .background(
                 when {

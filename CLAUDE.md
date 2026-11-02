@@ -35,16 +35,19 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   the clock can be wrong after a power cut → wrong prayer times. This is the #1 risk.
 - No GPS on TV devices; location = choose city / enter coordinates once at setup.
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
-  `appops`. Power-cycle test on real hardware still pending.
+  `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
 ## Implemented (v0.1)
 - First-run setup / settings screen, fully remote-operable, persisted with DataStore
   (mosque name, location, iqama per prayer, Friday khutbah duration, pre-adhan,
   in-prayer duration, optional post-prayer adhkar, per-prayer minute corrections, Hijri offset, digit style)
-- Location: bundled Saudi city list; "detect" button (coarse LocationManager, works only when the
-  device has internet for Wi-Fi location); manual coordinates editor (`domain/Geo.kt`: Arabic digits,
-  both numbers in one field, swapped lat/lng auto-fixed, outside-Saudi rejected); custom location
-  stores `cityName = ""` and shows the nearest city
+- Location: bundled Saudi city list; "detect" button (coarse LocationManager: system last-known fix
+  first — instant, a TV doesn't move — else one fused/network request capped at 15 s; fresh requests
+  returned nothing on the Chromecast); manual coordinates editor applies valid input to the draft as
+  it is typed (no "apply" step), empty field = keep current value (`domain/Geo.kt`: Arabic digits,
+  decimal comma, both numbers in one field, swapped lat/lng auto-fixed, outside-Saudi rejected);
+  custom location stores `cityName = ""` and shows the nearest city
+- Settings are a draft until Save; BACK with unsaved changes opens a save / discard / keep-editing dialog
 - Normal screen: clock without seconds; time to next adhan in Arabic words, whole minutes rounded up,
   seconds only in the last minute (`Formatters.remaining`). PreAdhan/Iqama countdowns keep seconds
 - Phases: Normal, PreAdhan, Adhan (visual only), IqamaCountdown, Khutbah (Friday), InPrayer, AfterPrayer
@@ -55,7 +58,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 28 unit tests (phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
+- 31 unit tests (phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, nearest city, remaining-time wording)
 
 ## Emulator
