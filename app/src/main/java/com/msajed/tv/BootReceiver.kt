@@ -6,9 +6,8 @@ import android.content.Intent
 
 /**
  * Brings the display back after a power cut.
- * NOTE: Android 10+ restricts starting activities from the background; whether this works
- * depends on the device (custom launchers / signage boxes usually allow it, Google TV may not).
- * Must be tested on the real hardware.
+ * NOTE: Android 10+ blocks starting activities from the background unless the app holds
+ * SYSTEM_ALERT_WINDOW (granted by install-tv.ps1). Must still be tested on the real hardware.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

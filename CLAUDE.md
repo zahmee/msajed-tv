@@ -29,23 +29,27 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Owner prefers native tooling and minimal dependencies.
 
 ## Hardware facts / risks
-- Dev device: Chromecast with Google TV (has remote, Play Store). Fine for development.
+- Dev device: Chromecast with Google TV, Android 14 (has remote, Play Store). Fine for development.
+  Connected via Wireless debugging (pairing done once; the connect port changes after reboot).
 - Production: Android TV box / signage player WITH an RTC battery. Without RTC + no internet,
   the clock can be wrong after a power cut → wrong prayer times. This is the #1 risk.
 - No GPS on TV devices; location = choose city / enter coordinates once at setup.
-- Google TV may block auto-start after boot (`BootReceiver`) — verify on real hardware.
+- Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
+  `appops`. Power-cycle test on real hardware still pending.
 
 ## Implemented (v0.1)
 - First-run setup / settings screen, fully remote-operable, persisted with DataStore
   (mosque name, bundled Saudi city list, iqama per prayer, Friday khutbah duration, pre-adhan,
   in-prayer duration, optional post-prayer adhkar, per-prayer minute corrections, Hijri offset, digit style)
 - Phases: Normal, PreAdhan, Adhan (visual only), IqamaCountdown, Khutbah (Friday), InPrayer, AfterPrayer
-- Ramadan: Isha +30 min, header greeting
+- Ramadan: Isha +30 min, header greeting (follows the Hijri offset setting)
 - Clock-sanity guard (year < 2026 → "device time is wrong" screen; OK opens date settings)
+- Time-zone guard: device zone offset ≠ mosque zone → warning on Normal screen; short OK opens date settings
+- Release signing from git-ignored `keystore.properties` (see `keystore.properties.example`); unsigned without it
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 14 unit tests (phase engine, Friday, adhkar, Ramadan, adjustments, clock guard)
+- 16 unit tests (phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone guards)
 
 ## Emulator
 - AVD `MsajedTV` = system-images;android-36;google-tv;x86_64, device tv_1080p

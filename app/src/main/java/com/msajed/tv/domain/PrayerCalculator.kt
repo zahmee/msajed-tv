@@ -29,7 +29,7 @@ object PrayerCalculator {
             return base.plusMinutes(adj.toLong())
         }
 
-        val ramadanExtra = if (isRamadan(date)) cfg.ramadanIshaExtraMinutes.toLong() else 0L
+        val ramadanExtra = if (isRamadan(date, cfg.hijriOffsetDays)) cfg.ramadanIshaExtraMinutes.toLong() else 0L
 
         return DayTimes(
             date = date,
@@ -42,6 +42,7 @@ object PrayerCalculator {
         )
     }
 
-    fun isRamadan(date: LocalDate): Boolean =
-        HijrahDate.from(date).get(ChronoField.MONTH_OF_YEAR) == 9
+    /** Follows the displayed Hijri date, so a moon-sighting offset also moves Ramadan. */
+    fun isRamadan(date: LocalDate, hijriOffsetDays: Int = 0): Boolean =
+        HijrahDate.from(date.plusDays(hijriOffsetDays.toLong())).get(ChronoField.MONTH_OF_YEAR) == 9
 }

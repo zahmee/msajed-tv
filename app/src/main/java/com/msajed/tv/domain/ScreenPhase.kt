@@ -1,6 +1,7 @@
 package com.msajed.tv.domain
 
 import java.time.Duration
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /** What the screen should show at a given instant. Pure state machine — no Android types. */
@@ -71,6 +72,13 @@ object PhaseEngine {
 
     /** A wall clock earlier than this means the device lost its time (no RTC, no network). */
     fun isClockPlausible(now: ZonedDateTime): Boolean = now.year >= 2026
+
+    /**
+     * The device zone must match the mosque's: if someone set the wall clock by hand under a wrong
+     * zone, the real instant — and every prayer time — is off by the difference.
+     */
+    fun isDeviceZoneCorrect(now: ZonedDateTime, deviceZone: ZoneId): Boolean =
+        deviceZone.rules.getOffset(now.toInstant()) == now.offset
 
     private fun ZonedDateTime.inRange(start: ZonedDateTime, end: ZonedDateTime) =
         !isBefore(start) && isBefore(end)

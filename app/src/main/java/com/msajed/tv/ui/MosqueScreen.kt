@@ -48,6 +48,7 @@ fun MosqueScreen(
     phase: ScreenPhase,
     cfg: MosqueConfig,
     f: Formatters,
+    zoneWarning: Boolean = false,
 ) {
     Box(Modifier.fillMaxSize().background(Bg)) {
         AnimatedContent(
@@ -56,7 +57,7 @@ fun MosqueScreen(
             label = "phase",
         ) { _ ->
             when (phase) {
-                is ScreenPhase.Normal -> NormalLayout(now, today, phase, cfg, f)
+                is ScreenPhase.Normal -> NormalLayout(now, today, phase, cfg, f, zoneWarning)
                 is ScreenPhase.PreAdhan -> MessageLayout(
                     now, f,
                     title = "اقترب أذان صلاة ${today.nameOf(phase.prayer)}",
@@ -90,6 +91,7 @@ private fun NormalLayout(
     phase: ScreenPhase.Normal,
     cfg: MosqueConfig,
     f: Formatters,
+    zoneWarning: Boolean,
 ) {
     val date = now.toLocalDate()
     // After Isha the "next" prayer is tomorrow's Fajr; Friday naming follows the next adhan's day.
@@ -103,7 +105,7 @@ private fun NormalLayout(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text(cfg.mosqueName, color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                if (PrayerCalculator.isRamadan(date)) {
+                if (PrayerCalculator.isRamadan(date, cfg.hijriOffsetDays)) {
                     Text("رمضان مبارك", color = Soft.copy(alpha = .8f), fontSize = 16.sp)
                 }
             }
@@ -111,6 +113,13 @@ private fun NormalLayout(
                 Text(f.hijri(date), color = Soft, fontSize = 20.sp)
                 Text(f.gregorian(date), color = Soft.copy(alpha = .7f), fontSize = 15.sp)
             }
+        }
+        if (zoneWarning) {
+            Text(
+                "تنبيه: المنطقة الزمنية في الجهاز ليست توقيت السعودية — اضغط موافق لضبطها",
+                color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
 
         Spacer(Modifier.weight(1f))

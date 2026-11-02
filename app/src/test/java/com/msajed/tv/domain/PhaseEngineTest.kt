@@ -76,6 +76,14 @@ class PhaseEngineTest {
         assertTrue(PhaseEngine.isClockPlausible(ZonedDateTime.of(2026, 11, 2, 0, 0, 0, 0, zone)))
     }
 
+    @Test fun deviceZoneCheck() {
+        val now = ZonedDateTime.of(2026, 11, 2, 12, 0, 0, 0, zone)
+        assertTrue(PhaseEngine.isDeviceZoneCorrect(now, zone))
+        assertTrue(PhaseEngine.isDeviceZoneCorrect(now, ZoneId.of("Asia/Kuwait"))) // same UTC+3
+        assertFalse(PhaseEngine.isDeviceZoneCorrect(now, ZoneId.of("UTC")))
+        assertFalse(PhaseEngine.isDeviceZoneCorrect(now, ZoneId.of("Asia/Dubai")))
+    }
+
     @Test fun jeddahUmmAlQura() {
         val t = PrayerCalculator.compute(monday, cfg)
         assertTrue("dhuhr=${t.dhuhr}", t.dhuhr.hour == 11 || t.dhuhr.hour == 12)
@@ -87,6 +95,15 @@ class PhaseEngineTest {
         val ramadanDay = java.time.chrono.HijrahDate.of(1448, 9, 10).let { LocalDate.from(it) }
         assertTrue(PrayerCalculator.isRamadan(ramadanDay))
         val t = PrayerCalculator.compute(ramadanDay, cfg)
+        assertEquals(120L, Duration.between(t.maghrib, t.isha).toMinutes())
+    }
+
+    @Test fun hijriOffsetMovesRamadan() {
+        // Moon sighting one day earlier than Umm al-Qura: offset +1 must start Ramadan (and Isha +30) a day early.
+        val eve = LocalDate.from(java.time.chrono.HijrahDate.of(1448, 9, 1)).minusDays(1)
+        assertFalse(PrayerCalculator.isRamadan(eve))
+        assertTrue(PrayerCalculator.isRamadan(eve, hijriOffsetDays = 1))
+        val t = PrayerCalculator.compute(eve, cfg.copy(hijriOffsetDays = 1))
         assertEquals(120L, Duration.between(t.maghrib, t.isha).toMinutes())
     }
 

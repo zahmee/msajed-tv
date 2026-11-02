@@ -1,10 +1,13 @@
 package com.msajed.tv.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +56,7 @@ import com.msajed.tv.domain.Prayer
  * First-run setup and later settings. Fully operable with a TV remote:
  * up/down to move, left/right to change a value, OK on the buttons.
  */
+@OptIn(ExperimentalFoundationApi::class) // LocalBringIntoViewSpec
 @Composable
 fun SettingsScreen(
     initial: MosqueConfig,
@@ -71,71 +76,78 @@ fun SettingsScreen(
         else -> "-${f.number(-n)} $unit"
     }
 
-    Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier
-                .widthIn(max = 1100.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 48.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("إعدادات شاشة المسجد", color = Gold, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "الأسهم أعلى وأسفل للتنقل، ويمين ويسار لتغيير القيمة",
-                color = Soft.copy(alpha = .7f), fontSize = 20.sp,
-            )
-            Spacer(Modifier.height(8.dp))
-
-            NameRow(c.mosqueName, { c = c.copy(mosqueName = it) })
-            // Initial focus on the city row so the on-screen keyboard doesn't pop up on entry.
-            StepperRow("المدينة", c.cityName,
-                onDec = { c = c.withCity(-1) }, onInc = { c = c.withCity(+1) },
-                modifier = Modifier.focusRequester(first))
-
-            Section("وقت الإقامة بعد الأذان")
-            Prayer.entries.forEach { p ->
-                StepperRow("إقامة ${p.arabic}", minutes(c.iqamaOf(p)),
-                    onDec = { c = c.withIqama(p, -1) }, onInc = { c = c.withIqama(p, +1) })
+    // Compose's TV default keeps the focused row 30% down the screen, which pushes the title off
+    // the top; scroll only as far as needed instead.
+    CompositionLocalProvider(LocalBringIntoViewSpec provides MinimalScroll) {
+        Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .widthIn(max = 1100.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 48.dp, vertical = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("إعدادات شاشة المسجد", color = Gold, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "الأسهم أعلى وأسفل للتنقل، ويمين ويسار لتغيير القيمة",
+                    color = Soft.copy(alpha = .7f), fontSize = 20.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+    
+                NameRow(c.mosqueName, { c = c.copy(mosqueName = it) })
+                // Initial focus on the city row so the on-screen keyboard doesn't pop up on entry.
+                StepperRow("المدينة", c.cityName,
+                    onDec = { c = c.withCity(-1) }, onInc = { c = c.withCity(+1) },
+                    modifier = Modifier.focusRequester(first))
+    
+                Section("وقت الإقامة بعد الأذان")
+                Prayer.entries.forEach { p ->
+                    StepperRow("إقامة ${p.arabic}", minutes(c.iqamaOf(p)),
+                        onDec = { c = c.withIqama(p, -1) }, onInc = { c = c.withIqama(p, +1) })
+                }
+                StepperRow("مدة الخطبة يوم الجمعة", minutes(c.jumuahMinutes),
+                    onDec = { c = c.copy(jumuahMinutes = (c.jumuahMinutes - 1).coerceIn(10, 90)) },
+                    onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
+    
+                Section("الشاشات")
+                StepperRow("الأدعية قبل الأذان", minutes(c.preAdhanMinutes),
+                    onDec = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes - 1).coerceIn(0, 30)) },
+                    onInc = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes + 1).coerceIn(0, 30)) })
+                StepperRow("مدة شاشة الصلاة بعد الإقامة", minutes(c.inPrayerMinutes),
+                    onDec = { c = c.copy(inPrayerMinutes = (c.inPrayerMinutes - 1).coerceIn(5, 60)) },
+                    onInc = { c = c.copy(inPrayerMinutes = (c.inPrayerMinutes + 1).coerceIn(5, 60)) })
+                StepperRow("أذكار بعد الصلاة",
+                    if (c.postPrayerAdhkarMinutes == 0) "إيقاف" else minutes(c.postPrayerAdhkarMinutes),
+                    onDec = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes - 1).coerceIn(0, 30)) },
+                    onInc = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
+                StepperRow("شكل الأرقام", if (c.useArabicDigits) "عربية ١٢٣" else "إنجليزية 123",
+                    onDec = { c = c.copy(useArabicDigits = !c.useArabicDigits) },
+                    onInc = { c = c.copy(useArabicDigits = !c.useArabicDigits) })
+    
+                Section("تصحيح الأوقات لمطابقة التقويم الرسمي")
+                Prayer.entries.forEach { p ->
+                    val adj = c.adjustments[p] ?: 0
+                    StepperRow("تعديل ${p.arabic}", signed(adj, "دقيقة"),
+                        onDec = { c = c.withAdjustment(p, -1) }, onInc = { c = c.withAdjustment(p, +1) })
+                }
+                StepperRow("تعديل التاريخ الهجري", signed(c.hijriOffsetDays, "يوم"),
+                    onDec = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays - 1).coerceIn(-2, 2)) },
+                    onInc = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays + 1).coerceIn(-2, 2)) })
+    
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ActionButton("حفظ", primary = true) { onSave(c) }
+                    if (onCancel != null) ActionButton("إلغاء", primary = false) { onCancel() }
+                }
+                Spacer(Modifier.height(24.dp))
             }
-            StepperRow("مدة الخطبة يوم الجمعة", minutes(c.jumuahMinutes),
-                onDec = { c = c.copy(jumuahMinutes = (c.jumuahMinutes - 1).coerceIn(10, 90)) },
-                onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
-
-            Section("الشاشات")
-            StepperRow("الأدعية قبل الأذان", minutes(c.preAdhanMinutes),
-                onDec = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes - 1).coerceIn(0, 30)) },
-                onInc = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes + 1).coerceIn(0, 30)) })
-            StepperRow("مدة شاشة الصلاة بعد الإقامة", minutes(c.inPrayerMinutes),
-                onDec = { c = c.copy(inPrayerMinutes = (c.inPrayerMinutes - 1).coerceIn(5, 60)) },
-                onInc = { c = c.copy(inPrayerMinutes = (c.inPrayerMinutes + 1).coerceIn(5, 60)) })
-            StepperRow("أذكار بعد الصلاة",
-                if (c.postPrayerAdhkarMinutes == 0) "إيقاف" else minutes(c.postPrayerAdhkarMinutes),
-                onDec = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes - 1).coerceIn(0, 30)) },
-                onInc = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
-            StepperRow("شكل الأرقام", if (c.useArabicDigits) "عربية ١٢٣" else "إنجليزية 123",
-                onDec = { c = c.copy(useArabicDigits = !c.useArabicDigits) },
-                onInc = { c = c.copy(useArabicDigits = !c.useArabicDigits) })
-
-            Section("تصحيح الأوقات لمطابقة التقويم الرسمي")
-            Prayer.entries.forEach { p ->
-                val adj = c.adjustments[p] ?: 0
-                StepperRow("تعديل ${p.arabic}", signed(adj, "دقيقة"),
-                    onDec = { c = c.withAdjustment(p, -1) }, onInc = { c = c.withAdjustment(p, +1) })
-            }
-            StepperRow("تعديل التاريخ الهجري", signed(c.hijriOffsetDays, "يوم"),
-                onDec = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays - 1).coerceIn(-2, 2)) },
-                onInc = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays + 1).coerceIn(-2, 2)) })
-
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ActionButton("حفظ", primary = true) { onSave(c) }
-                if (onCancel != null) ActionButton("إلغاء", primary = false) { onCancel() }
-            }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
+
+/** Interface defaults = scroll the focused row just into view. */
+private val MinimalScroll = object : BringIntoViewSpec {}
 
 private fun MosqueConfig.withCity(step: Int): MosqueConfig {
     val list = Cities.saudi

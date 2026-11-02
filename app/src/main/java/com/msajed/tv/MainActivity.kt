@@ -115,6 +115,7 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, onOpenSettings: () 
     val context = LocalContext.current
     val now by rememberNow(cfg.zoneId, demoOffset)
     val clockOk = PhaseEngine.isClockPlausible(now)
+    val zoneOk = PhaseEngine.isDeviceZoneCorrect(now, ZoneId.systemDefault())
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -126,17 +127,18 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, onOpenSettings: () 
             .fillMaxSize()
             .focusRequester(focus)
             .onKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val native = e.nativeKeyEvent
+                val down = e.type == KeyEventType.KeyDown
                 val ok = e.key == Key.DirectionCenter || e.key == Key.Enter
                 when {
-                    e.key == Key.Menu || native.keyCode == AndroidKeyEvent.KEYCODE_SETTINGS -> {
+                    down && (e.key == Key.Menu || native.keyCode == AndroidKeyEvent.KEYCODE_SETTINGS) -> {
                         onOpenSettings(); true
                     }
-                    ok && (native.isLongPress || native.repeatCount >= 10) -> {
+                    down && ok && (native.isLongPress || native.repeatCount >= 10) -> {
                         onOpenSettings(); true
                     }
-                    ok && !clockOk && native.repeatCount == 0 -> {
+                    // Short press acts on release, so a long press still reaches the mosque settings.
+                    e.type == KeyEventType.KeyUp && ok && !native.isCanceled && !(clockOk && zoneOk) -> {
                         context.startActivity(
                             Intent(Settings.ACTION_DATE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
@@ -156,7 +158,7 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, onOpenSettings: () 
             val today = remember(date, cfg) { PrayerCalculator.compute(date, cfg) }
             val tomorrowFajr = remember(date, cfg) { PrayerCalculator.compute(date.plusDays(1), cfg).fajr }
             val phase = PhaseEngine.phaseAt(now, today, tomorrowFajr, cfg)
-            MosqueScreen(now, today, phase, cfg, f)
+            MosqueScreen(now, today, phase, cfg, f, zoneWarning = !zoneOk)
         }
     }
 }
