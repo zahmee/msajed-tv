@@ -14,14 +14,12 @@ class Formatters(arabicDigits: Boolean, private val hijriOffsetDays: Int = 0) {
     private val style = if (arabicDigits) DecimalStyle.of(ar) else DecimalStyle.STANDARD
 
     private val clock = DateTimeFormatter.ofPattern("h:mm", ar).withDecimalStyle(style)
-    private val seconds = DateTimeFormatter.ofPattern("ss", ar).withDecimalStyle(style)
     private val ampm = DateTimeFormatter.ofPattern("a", ar)
     private val time = DateTimeFormatter.ofPattern("h:mm", ar).withDecimalStyle(style)
     private val gregorian = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", ar).withDecimalStyle(style)
     private val hijri = DateTimeFormatter.ofPattern("d MMMM yyyy", ar).withDecimalStyle(style)
 
     fun clock(t: ZonedDateTime): String = clock.format(t)
-    fun seconds(t: ZonedDateTime): String = seconds.format(t)
     fun amPm(t: ZonedDateTime): String = ampm.format(t)
     fun time(t: ZonedDateTime): String = time.format(t)
     fun gregorian(d: LocalDate): String = gregorian.format(d)
@@ -37,6 +35,29 @@ class Formatters(arabicDigits: Boolean, private val hijriOffsetDays: Int = 0) {
         val raw = if (h > 0) "%d:%02d:%02d".format(Locale.ROOT, h, m, s)
         else "%02d:%02d".format(Locale.ROOT, m, s)
         return localize(raw)
+    }
+
+    /**
+     * Time left on the main screen, in words: whole minutes (rounded up) so nothing ticks every
+     * second; seconds appear only in the last minute.
+     */
+    fun remaining(d: Duration): String {
+        val total = (d.seconds + if (d.nano > 0) 1 else 0).coerceAtLeast(0)
+        if (total < 60) return counted(total.toInt(), "ثانية", "ثانيتان", "ثوانٍ", "ثانية")
+        val minutes = ((total + 59) / 60).toInt()
+        val parts = listOfNotNull(
+            (minutes / 60).takeIf { it > 0 }?.let { counted(it, "ساعة", "ساعتان", "ساعات", "ساعة") },
+            (minutes % 60).takeIf { it > 0 }?.let { counted(it, "دقيقة", "دقيقتان", "دقائق", "دقيقة") },
+        )
+        return parts.joinToString(" و")
+    }
+
+    /** Arabic counted noun: 1 and 2 take no number, 3–10 plural, 11+ singular. */
+    private fun counted(n: Int, one: String, two: String, few: String, many: String) = when (n) {
+        1 -> one
+        2 -> two
+        in 3..10 -> "${number(n)} $few"
+        else -> "${number(n)} $many"
     }
 
     private fun localize(raw: String) =

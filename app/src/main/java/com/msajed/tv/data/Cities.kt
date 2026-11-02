@@ -1,5 +1,7 @@
 package com.msajed.tv.data
 
+import com.msajed.tv.domain.Geo
+
 /**
  * Bundled offline city list (city-centre coordinates).
  * Fine-tune per mosque with the per-prayer minute adjustments in settings.
@@ -37,4 +39,9 @@ object Cities {
     )
 
     fun byName(name: String): City? = saudi.firstOrNull { it.name == name }
+
+    /** Closest bundled city and its distance in km — shown to confirm custom coordinates. */
+    fun nearest(latitude: Double, longitude: Double): Pair<City, Double> =
+        saudi.map { it to Geo.distanceKm(latitude, longitude, it.latitude, it.longitude) }
+            .minBy { it.second }
 }

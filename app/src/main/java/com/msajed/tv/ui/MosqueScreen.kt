@@ -128,7 +128,7 @@ private fun NormalLayout(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("متبقي على أذان $nextName  ", color = Soft, fontSize = 24.sp)
             Text(
-                f.countdown(Duration.between(now, phase.nextAdhan)),
+                f.remaining(Duration.between(now, phase.nextAdhan)),
                 color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Bold,
             )
         }
@@ -181,10 +181,10 @@ private fun PrayerCard(
 private fun BigClock(now: ZonedDateTime, f: Formatters, size: Int) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(f.clock(now), color = Soft, fontSize = size.sp, fontWeight = FontWeight.Bold)
-        Column(Modifier.padding(start = 12.dp, bottom = (size / 6).dp)) {
-            Text(f.seconds(now), color = Gold, fontSize = (size / 3).sp)
-            Text(f.amPm(now), color = Soft.copy(alpha = .7f), fontSize = (size / 5).sp)
-        }
+        Text(
+            f.amPm(now), color = Soft.copy(alpha = .7f), fontSize = (size / 4).sp,
+            modifier = Modifier.padding(start = 12.dp, bottom = (size / 5).dp),
+        )
     }
 }
 

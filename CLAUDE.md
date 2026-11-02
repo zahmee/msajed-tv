@@ -39,8 +39,14 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 
 ## Implemented (v0.1)
 - First-run setup / settings screen, fully remote-operable, persisted with DataStore
-  (mosque name, bundled Saudi city list, iqama per prayer, Friday khutbah duration, pre-adhan,
+  (mosque name, location, iqama per prayer, Friday khutbah duration, pre-adhan,
   in-prayer duration, optional post-prayer adhkar, per-prayer minute corrections, Hijri offset, digit style)
+- Location: bundled Saudi city list; "detect" button (coarse LocationManager, works only when the
+  device has internet for Wi-Fi location); manual coordinates editor (`domain/Geo.kt`: Arabic digits,
+  both numbers in one field, swapped lat/lng auto-fixed, outside-Saudi rejected); custom location
+  stores `cityName = ""` and shows the nearest city
+- Normal screen: clock without seconds; time to next adhan in Arabic words, whole minutes rounded up,
+  seconds only in the last minute (`Formatters.remaining`). PreAdhan/Iqama countdowns keep seconds
 - Phases: Normal, PreAdhan, Adhan (visual only), IqamaCountdown, Khutbah (Friday), InPrayer, AfterPrayer
 - Ramadan: Isha +30 min, header greeting (follows the Hijri offset setting)
 - Clock-sanity guard (year < 2026 → "device time is wrong" screen; OK opens date settings)
@@ -49,7 +55,8 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 16 unit tests (phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone guards)
+- 28 unit tests (phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
+  guards, coordinate parsing, nearest city, remaining-time wording)
 
 ## Emulator
 - AVD `MsajedTV` = system-images;android-36;google-tv;x86_64, device tv_1080p
@@ -57,6 +64,8 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Preview any moment (debug builds only — shifts the app clock, not the device):
   `adb shell am start -S -n com.msajed.tv/.MainActivity --es demo_at 2026-11-06T12:15:00`
 - Long-press OK: `adb shell input keyevent --longpress 23`
+- adb key events come from a virtual device, so D-pad up/down only moves the cursor inside a text
+  field (a real remote moves focus). Use Tab (`input keyevent 61`) to leave a text field in tests.
 
 ## Commands (PowerShell, from D:\msajed)
 - Build + tests: `.\gradlew.bat testDebugUnitTest assembleDebug`
