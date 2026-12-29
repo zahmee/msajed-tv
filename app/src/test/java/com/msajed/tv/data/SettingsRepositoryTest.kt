@@ -64,4 +64,16 @@ class SettingsRepositoryTest {
         assertEquals(anchor, SettingsRepository(store).snapshot.first().clockAnchor)
         assertEquals(DisplayStyle.LIGHT, repo.snapshot.first().config!!.displayStyle)
     }
+
+    @Test fun lastGoodClockIsStoredSeparatelyFromConfirmation() = runBlocking {
+        val store = MemoryStore()
+        val repo = SettingsRepository(store)
+        val confirmation = ClockAnchor(1_800_000_000_000, 12345, 10)
+        val lastGood = ClockAnchor(1_800_000_300_000, 312345, 10)
+        repo.confirmClock(confirmation)
+        repo.saveLastGoodClock(lastGood)
+        val snapshot = SettingsRepository(store).snapshot.first()
+        assertEquals(confirmation, snapshot.clockAnchor)
+        assertEquals(lastGood, snapshot.lastGoodClock)
+    }
 }

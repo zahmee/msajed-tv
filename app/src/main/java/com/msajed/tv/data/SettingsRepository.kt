@@ -19,7 +19,11 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "mosque_settings")
 
-data class SettingsSnapshot(val config: MosqueConfig?, val clockAnchor: ClockAnchor?)
+data class SettingsSnapshot(
+    val config: MosqueConfig?,
+    val clockAnchor: ClockAnchor?,
+    val lastGoodClock: ClockAnchor? = null,
+)
 
 /** Persists the mosque configuration on the device; survives reboots and power cuts. */
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -27,11 +31,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     val snapshot: Flow<SettingsSnapshot> = store.data.map { p ->
         SettingsSnapshot(if (p[CONFIGURED] == true) p.toConfig() else null,
-            p[CLOCK_WALL]?.let { wall ->
-                val elapsed = p[CLOCK_ELAPSED]
-                val boot = p[CLOCK_BOOT]
-                if (elapsed != null && boot != null) ClockAnchor(wall, elapsed, boot) else null
-            })
+            p.anchor(CLOCK_WALL, CLOCK_ELAPSED, CLOCK_BOOT),
+            p.anchor(GOOD_WALL, GOOD_ELAPSED, GOOD_BOOT))
     }
 
     suspend fun confirmClock(anchor: ClockAnchor) {
@@ -40,6 +41,26 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             p[CLOCK_ELAPSED] = anchor.elapsedMillis
             p[CLOCK_BOOT] = anchor.bootCount
         }
+    }
+
+    /** Last moment the clock was trusted; lets an RTC box resume alone after a power cut. */
+    suspend fun saveLastGoodClock(anchor: ClockAnchor) {
+        store.edit { p ->
+            p[GOOD_WALL] = anchor.wallMillis
+            p[GOOD_ELAPSED] = anchor.elapsedMillis
+            p[GOOD_BOOT] = anchor.bootCount
+        }
+    }
+
+    private fun Preferences.anchor(
+        wall: Preferences.Key<Long>,
+        elapsed: Preferences.Key<Long>,
+        boot: Preferences.Key<Int>,
+    ): ClockAnchor? {
+        val w = this[wall] ?: return null
+        val e = this[elapsed] ?: return null
+        val b = this[boot] ?: return null
+        return ClockAnchor(w, e, b)
     }
 
     suspend fun save(c: MosqueConfig) {
@@ -99,6 +120,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val CLOCK_WALL = longPreferencesKey("clock_wall")
         val CLOCK_ELAPSED = longPreferencesKey("clock_elapsed")
         val CLOCK_BOOT = intPreferencesKey("clock_boot")
+        val GOOD_WALL = longPreferencesKey("clock_good_wall")
+        val GOOD_ELAPSED = longPreferencesKey("clock_good_elapsed")
+        val GOOD_BOOT = intPreferencesKey("clock_good_boot")
         fun iqamaKey(p: Prayer) = intPreferencesKey("iqama_${p.name}")
         fun adjKey(p: Prayer) = intPreferencesKey("adj_${p.name}")
     }

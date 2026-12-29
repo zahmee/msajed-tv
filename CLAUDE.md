@@ -41,8 +41,11 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Three persisted display styles: CLASSIC (green/gold), NIGHT (navy table), LIGHT (ivory grid).
   Settings > screens > display style includes a miniature preview. Existing installs default to CLASSIC.
 - Clock trust: Android network-time cache when available; otherwise explicit date/time confirmation
-  bound to BOOT_COUNT and elapsedRealtime. Offline reboot requires re-confirmation. Wall-clock jumps
-  over 60 seconds invalidate confirmation; supported years 2026-2100. Do not silently bypass this.
+  bound to BOOT_COUNT and elapsedRealtime. Conditional trust after a reboot (owner's decision,
+  2026-11-02): the last trusted moment is recorded every 5 min; after a reboot the clock is accepted
+  if it advanced at least this boot's uptime and at most 7 days since then (RTC kept time). A clock
+  that went back, stood still, or jumped >60 s within one boot still needs confirmation; network time
+  overrides all. Verified in the release build on the emulator (reboot without network time, 2026-12-29). Supported years 2026-2100. Do not weaken these checks further without asking.
 - Settings writes wait for success; read/write failures have Arabic recovery messages without resetting data.
 - Later pre-adhan intervals supersede long previous prayer/adhkar intervals; invalid coordinates cannot
   be silently discarded with Done. Boot permission is visible in settings and checked during installation.
@@ -68,7 +71,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 46 unit tests (clock trust, style persistence and storage failure, 312 city/month samples,
+- 54 unit tests (clock trust, style persistence and storage failure, 312 city/month samples,
   overlap precedence, phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, nearest city, remaining-time wording)
 

@@ -44,10 +44,10 @@ internal fun NightLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text("الوقت الآن", color = Gold, fontSize = 20.sp)
                 BigClock(now, f, 100)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(8.dp))
                 Text("متبقي على أذان ${nextName(today, phase)}", color = Soft, fontSize = 23.sp)
                 Text(f.remaining(Duration.between(now, phase.nextAdhan)), color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(8.dp))
                 Text("الشروق  ${f.time(today.sunrise)}", color = Soft.copy(alpha = .65f), fontSize = 18.sp)
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

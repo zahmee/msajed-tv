@@ -18,7 +18,7 @@ class DeviceClock(context: Context) {
     fun anchor() = ClockAnchor(System.currentTimeMillis(), SystemClock.elapsedRealtime(), bootCount)
     fun confirmForSession(anchor: ClockAnchor) { sessionAnchor = anchor }
 
-    fun trusted(saved: ClockAnchor?): Boolean {
+    fun trusted(saved: ClockAnchor?, lastGood: ClockAnchor? = null): Boolean {
         val elapsed = SystemClock.elapsedRealtime()
         if (elapsed - sampledAt >= 60_000) {
             networkAtSample = if (Build.VERSION.SDK_INT >= 33) {
@@ -31,6 +31,8 @@ class DeviceClock(context: Context) {
         val anchor = sessionAnchor ?: saved
         return ClockTrust.trusted(System.currentTimeMillis(), elapsed,
             if (bootCount < 0 && sessionAnchor != null) 0 else bootCount,
-            if (bootCount < 0 && sessionAnchor != null) anchor?.copy(bootCount = 0) else anchor, network)
+            if (bootCount < 0 && sessionAnchor != null) anchor?.copy(bootCount = 0) else anchor, network,
+            // Same remap as the anchor, so continuity within this boot still holds.
+            if (bootCount < 0 && sessionAnchor != null) lastGood?.copy(bootCount = 0) else lastGood)
     }
 }

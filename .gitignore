@@ -10,3 +10,4 @@ local.properties
 captures/
 *.jks
 keystore.properties
+dist/

@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -138,12 +139,20 @@ private fun App(repo: SettingsRepository, demoOffset: Duration) {
             storageError = saveError,
         )
     } else {
-        Display(cfg, demoOffset, snapshot.clockAnchor, repo, onOpenSettings = { editing = true; saveError = null })
+        Display(cfg, demoOffset, snapshot.clockAnchor, snapshot.lastGoodClock, repo,
+            onOpenSettings = { editing = true; saveError = null })
     }
 }
 
 @Composable
-private fun Display(cfg: MosqueConfig, demoOffset: Duration, clockAnchor: ClockAnchor?, repo: SettingsRepository, onOpenSettings: () -> Unit) {
+private fun Display(
+    cfg: MosqueConfig,
+    demoOffset: Duration,
+    clockAnchor: ClockAnchor?,
+    lastGoodClock: ClockAnchor?,
+    repo: SettingsRepository,
+    onOpenSettings: () -> Unit,
+) {
     val context = LocalContext.current
     val now by rememberNow(cfg.zoneId, demoOffset)
     val clockOk = PhaseEngine.isClockPlausible(now)
@@ -153,7 +162,24 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, clockAnchor: ClockA
     var clockSaving by remember { mutableStateOf(false) }
     var clockError by remember { mutableStateOf<String?>(null) }
     var confirmed by remember { mutableStateOf<ClockAnchor?>(null) }
-    val trusted = if (!demoOffset.isZero) true else deviceClock.trusted(confirmed ?: clockAnchor)
+    val trusted = if (!demoOffset.isZero) true else deviceClock.trusted(confirmed ?: clockAnchor, lastGoodClock)
+
+    // Record the last trusted moment every few minutes: after a power cut, an offline box whose RTC
+    // kept time resumes from it without manual confirmation (ClockTrust.continuesFrom).
+    val currentAnchor by rememberUpdatedState(confirmed ?: clockAnchor)
+    val currentLastGood by rememberUpdatedState(lastGoodClock)
+    val recordClock = trusted && clockOk && demoOffset.isZero
+    LaunchedEffect(recordClock) {
+        if (!recordClock) return@LaunchedEffect
+        while (true) {
+            val sample = deviceClock.anchor()
+            if (deviceClock.trusted(currentAnchor, currentLastGood)) {
+                try { repo.saveLastGoodClock(sample) } catch (_: IOException) { }
+            }
+            delay(5 * 60_000L)
+        }
+    }
+
     fun openDateSettings() {
         try { context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS)) }
         catch (_: ActivityNotFoundException) { clockError = "افتح إعدادات التاريخ والوقت من قائمة الجهاز." }
@@ -195,7 +221,7 @@ private fun Display(cfg: MosqueConfig, demoOffset: Duration, clockAnchor: ClockA
                 message = when {
                     !clockOk -> "تاريخ الجهاز خارج النطاق المدعوم. اضبط التاريخ والوقت أولاً."
                     !zoneOk -> "اضبط المنطقة الزمنية على توقيت السعودية أولاً."
-                    else -> "لم يتوفر وقت مستقل موثوق، أو أُعيد تشغيل الجهاز، أو تغيّرت الساعة. قارن التاريخ والوقت بهاتفك قبل اعتماد المواقيت."
+                    else -> "تعذّر التأكد من الساعة: رجعت إلى الوراء، أو تغيّرت يدوياً، أو طال انقطاع الجهاز أكثر من أسبوع، أو هذا أول تشغيل. قارن التاريخ والوقت بهاتفك قبل اعتماد المواقيت."
                 },
                 onDateSettings = ::openDateSettings,
                 onConfirm = {

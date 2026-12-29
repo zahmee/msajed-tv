@@ -271,7 +271,7 @@ fun SettingsScreen(
                         startupError = "الجهاز منع فتح صفحة الصلاحية. استخدم أداة التثبيت المرفقة."
                     }
                 }
-                Text("يلزم اختبار بدء التشغيل على الجهاز الفعلي. قد يحتاج الوقت تأكيداً بعد إعادة التشغيل دون إنترنت.", color = Soft.copy(alpha = .75f), fontSize = 17.sp)
+                Text("يلزم اختبار بدء التشغيل على الجهاز الفعلي. بعد انقطاع الكهرباء تعود المواقيت وحدها إذا حافظت الساعة على وقتها، وإلا طُلب تأكيدها.", color = Soft.copy(alpha = .75f), fontSize = 17.sp)
                 startupError?.let { Text(it, color = Gold, fontSize = 18.sp) }
                 StepperRow("تصميم الواجهة", c.displayStyle.arabic,
                     onDec = { c = c.copy(displayStyle = DisplayStyle.entries[(c.displayStyle.ordinal - 1).mod(DisplayStyle.entries.size)]) },
