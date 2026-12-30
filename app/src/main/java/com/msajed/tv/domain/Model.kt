@@ -2,6 +2,7 @@ package com.msajed.tv.domain
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -14,9 +15,30 @@ enum class Prayer(val arabic: String) {
 }
 
 enum class DisplayStyle(val arabic: String, val description: String) {
-    CLASSIC("التراثية", "أخضر وذهبي • ساعة وسطية وصف للمواقيت"),
+    CLASSIC("التراثية", "ساعة في محراب أخضر وذهبي، وأسفلها صف المواقيت"),
     NIGHT("الليلية", "أزرق داكن • ساعة كبيرة وجدول جانبي"),
     LIGHT("المضيئة", "عاجي وزيتي • بطاقات وجدول واضح"),
+    RIWAQ("الرواق", "ستة عقود بلون الحجر، وبجوار الساعة موعد الأذان القادم"),
+    ZELLIJ("الزليج", "لوحة خزفية للساعة بجوار سجل الأذان والإقامة"),
+}
+
+/** How a date is written; the Hijri and the Gregorian one are chosen separately. */
+enum class DateStyle {
+    /** 21 Rajab 1448 */
+    NAME,
+    /** 21/7/1448 */
+    NUMBERS,
+    /** 21 Rajab (7) 1448 */
+    NAME_AND_NUMBER,
+}
+
+/** The texts at the top of the display whose size can be changed. */
+enum class HeaderText(val arabic: String) {
+    MOSQUE("اسم المسجد"),
+    CITY("المدينة أو الموقع"),
+    DAY("اسم اليوم"),
+    HIJRI("التاريخ الهجري"),
+    GREGORIAN("التاريخ الميلادي"),
 }
 
 /** Times for one day, already converted to the mosque's time zone. */
@@ -49,6 +71,7 @@ data class DayTimes(
  */
 data class MosqueConfig(
     val mosqueName: String = "مسجد",
+    /** Place name shown under the mosque's name: a town, «الحي، المدينة», or typed by hand. */
     val cityName: String = "جدة",
     val latitude: Double = 21.5433,
     val longitude: Double = 39.1728,
@@ -61,14 +84,18 @@ data class MosqueConfig(
         Prayer.MAGHRIB to 10,
         Prayer.ISHA to 20,
     ),
+    /** Prayers whose iqama is at a set clock time instead of [iqamaMinutes] after the adhan. */
+    val iqamaFixed: Map<Prayer, LocalTime> = emptyMap(),
     /** Friday: minutes from adhan until the prayer starts (khutbah duration). */
     val jumuahMinutes: Int = 30,
     /** Show supplications this many minutes before adhan. */
     val preAdhanMinutes: Int = 5,
     /** How long the "adhan now" screen stays up. Clamped to the iqama interval. */
     val adhanDisplayMinutes: Int = 3,
-    /** Clock-only screen duration after iqama. */
-    val inPrayerMinutes: Int = 20,
+    /** Clock-only screen duration after iqama, per prayer. */
+    val prayerMinutes: Map<Prayer, Int> = emptyMap(),
+    /** The same for the Friday prayer, after the khutbah. */
+    val jumuahPrayerMinutes: Int = DEFAULT_PRAYER_MINUTES,
     /** Post-prayer adhkar screen after the prayer screen ends. 0 = off. */
     val postPrayerAdhkarMinutes: Int = 0,
     /** Extra minutes added to Isha during Ramadan (Umm al-Qura: 90 → 120). */
@@ -77,8 +104,45 @@ data class MosqueConfig(
     val adjustments: Map<Prayer, Int> = emptyMap(),
     /** Shift the displayed Hijri date (moon-sighting announcements). */
     val hijriOffsetDays: Int = 0,
+    /** Months whose first day was announced a day after (+1) or before (-1) the computed one. */
+    val monthCorrections: Map<HijriMonth, Int> = emptyMap(),
     val useArabicDigits: Boolean = true,
     val displayStyle: DisplayStyle = DisplayStyle.CLASSIC,
+    val hijriStyle: DateStyle = DateStyle.NAME,
+    val gregorianStyle: DateStyle = DateStyle.NAME,
+    /** Size of each header text in percent of the design's own; 100 when absent. */
+    val textPercents: Map<HeaderText, Int> = emptyMap(),
 ) {
+    val hijri: HijriCalendar get() = HijriCalendar(hijriOffsetDays, monthCorrections)
+
+    fun textPercent(t: HeaderText) = (textPercents[t] ?: 100).coerceIn(TEXT_PERCENTS)
     fun iqamaOf(p: Prayer) = iqamaMinutes[p] ?: 20
+    fun prayerMinutesOf(p: Prayer) = prayerMinutes[p] ?: DEFAULT_PRAYER_MINUTES
+
+    /**
+     * When the prayer starts. The seasons can carry the adhan past a fixed iqama time that nobody
+     * updated; the iqama can't precede the adhan, so that day falls back to the minutes.
+     */
+    fun iqamaAt(p: Prayer, day: DayTimes): ZonedDateTime {
+        val adhan = day.adhanOf(p)
+        if (day.isFriday && p == Prayer.DHUHR) return adhan.plusMinutes(jumuahMinutes.toLong())
+        val fixed = iqamaFixed[p]?.let { day.date.atTime(it).atZone(adhan.zone) }
+        return if (fixed != null && fixed.isAfter(adhan)) fixed else adhan.plusMinutes(iqamaOf(p).toLong())
+    }
+
+    companion object {
+        const val DEFAULT_PRAYER_MINUTES = 20
+
+        /** Every home layout still fits with all header texts at the largest size. */
+        val TEXT_PERCENTS = 70..150
+
+        /** Clock times offered for a fixed iqama: wide enough for every Saudi city in every season. */
+        fun fixedIqamaRange(p: Prayer): ClosedRange<LocalTime> = when (p) {
+            Prayer.FAJR -> LocalTime.of(3, 30)..LocalTime.of(7, 0)
+            Prayer.DHUHR -> LocalTime.of(11, 30)..LocalTime.of(14, 30)
+            Prayer.ASR -> LocalTime.of(14, 30)..LocalTime.of(17, 30)
+            Prayer.MAGHRIB -> LocalTime.of(17, 0)..LocalTime.of(20, 30)
+            Prayer.ISHA -> LocalTime.of(18, 30)..LocalTime.of(22, 30)
+        }
+    }
 }

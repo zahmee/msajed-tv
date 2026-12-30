@@ -1,7 +1,6 @@
 package com.msajed.tv.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.msajed.tv.domain.*
@@ -17,22 +17,36 @@ import java.time.Duration
 import java.time.ZonedDateTime
 
 @Composable
-private fun DisplayHeader(now: ZonedDateTime, cfg: MosqueConfig, f: Formatters, zoneWarning: Boolean) {
+internal fun DisplayHeader(now: ZonedDateTime, cfg: MosqueConfig, f: Formatters, zoneWarning: Boolean) {
+    val date = now.toLocalDate()
+    fun size(t: HeaderText, base: Int) = (base * cfg.textPercent(t) / 100f).sp
+    val tight = 1.3.em // the font's own line height would take the clock's room at the larger sizes
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        MosqueSeal(Modifier.size(44.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(cfg.mosqueName, color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+            Text(cfg.mosqueName, color = Gold, fontSize = size(HeaderText.MOSQUE, 28), lineHeight = tight, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (PrayerCalculator.isRamadan(now.toLocalDate(), cfg.hijriOffsetDays)) "رمضان مبارك" else "حيّ على الصلاة", color = Soft.copy(alpha = .65f), fontSize = 16.sp)
+            val subtitle = if (PrayerCalculator.isRamadan(date, cfg.hijri)) "رمضان مبارك" else cfg.cityName
+            if (subtitle.isNotBlank()) Text(subtitle, color = Soft.copy(alpha = .8f),
+                fontSize = size(HeaderText.CITY, 17), lineHeight = tight, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(f.hijri(now.toLocalDate()), color = Soft, fontSize = 21.sp)
-            Text(f.gregorian(now.toLocalDate()), color = Soft.copy(alpha = .7f), fontSize = 16.sp)
+        Spacer(Modifier.width(20.dp))
+        // The day belongs to both dates, so it stands beside them rather than inside one.
+        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            Text(f.dayName(date), color = Gold, fontSize = size(HeaderText.DAY, 28), lineHeight = tight, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.padding(horizontal = 14.dp).width(1.dp).fillMaxHeight(.8f).background(Gold.copy(alpha = .5f)))
+            Column {
+                Text(f.hijri(date, cfg.hijriStyle), color = Soft, fontSize = size(HeaderText.HIJRI, 21), lineHeight = tight, maxLines = 1)
+                Text(f.gregorian(date, cfg.gregorianStyle), color = Soft.copy(alpha = .75f),
+                    fontSize = size(HeaderText.GREGORIAN, 16), lineHeight = tight, maxLines = 1)
+            }
         }
     }
     if (zoneWarning) Text("تحقق من توقيت الجهاز — اضغط موافق لضبطه", color = Gold, fontSize = 17.sp)
 }
 
-private fun nextName(today: DayTimes, phase: ScreenPhase.Normal) =
+internal fun nextName(today: DayTimes, phase: ScreenPhase.Normal) =
     if (phase.nextAdhan.toLocalDate() == today.date) today.nameOf(phase.next) else phase.next.arabic
 
 @Composable
@@ -62,7 +76,7 @@ internal fun NightLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase
                     Row(Modifier.weight(1f).fillMaxWidth().background(if (active) Gold else CardBg, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(today.nameOf(p), Modifier.weight(1f), color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                         Text(f.time(today.adhanOf(p)), Modifier.weight(1f), color = fg, fontSize = 25.sp)
-                        Text(if (today.isFriday && p == Prayer.DHUHR) "خطبة" else f.time(today.adhanOf(p).plusMinutes(cfg.iqamaOf(p).toLong())), Modifier.weight(1f), color = fg, fontSize = 23.sp)
+                        Text(iqamaText(p, today, cfg, f), Modifier.weight(1f), color = fg, fontSize = 23.sp)
                     }
                 }
             }
@@ -93,43 +107,7 @@ internal fun LightLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase
                             Text(p?.let { today.nameOf(it) } ?: "الشروق", color = fg, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                             Text(f.time(p?.let { today.adhanOf(it) } ?: today.sunrise), color = fg, fontSize = 29.sp)
                         }
-                        if (p != null) Text(if (today.isFriday && p == Prayer.DHUHR) "الخطبة بعد الأذان" else "الإقامة  ${f.time(today.adhanOf(p).plusMinutes(cfg.iqamaOf(p).toLong()))}", color = fg.copy(alpha = .75f), fontSize = 17.sp)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Miniature structure preview; illustrative values are explicitly labelled. */
-@Composable
-internal fun StylePreview(style: DisplayStyle) {
-    DisplayTheme(style) {
-        Column(Modifier.fillMaxWidth().background(Bg, RoundedCornerShape(16.dp)).border(1.dp, Gold, RoundedCornerShape(16.dp)).padding(18.dp)) {
-            Text("معاينة توزيع الواجهة — أوقات توضيحية", color = Gold, fontSize = 16.sp)
-            when (style) {
-                DisplayStyle.CLASSIC -> {
-                    Text("١٢:٣٠", Modifier.align(Alignment.CenterHorizontally), color = Soft, fontSize = 40.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء").forEach {
-                            Text(it, Modifier.weight(1f).background(CardBg).padding(6.dp), color = Soft, fontSize = 16.sp)
-                        }
-                    }
-                }
-                DisplayStyle.NIGHT -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("١٢:٣٠", Modifier.weight(1f), color = Gold, fontSize = 46.sp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء").forEach {
-                            Text("$it    ٥:٣٠    ٥:٥٠", Modifier.fillMaxWidth().background(CardBg).padding(horizontal = 8.dp), color = Soft, fontSize = 15.sp)
-                        }
-                    }
-                }
-                DisplayStyle.LIGHT -> {
-                    Text("١٢:٣٠    •    الأذان القادم", color = Soft, fontSize = 28.sp)
-                    listOf(listOf("الفجر", "الشروق", "الظهر"), listOf("العصر", "المغرب", "العشاء")).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            row.forEach { Text(it, Modifier.weight(1f).background(CardBg).padding(8.dp), color = Soft, fontSize = 17.sp) }
-                        }
+                        if (p != null) Text(if (today.isFriday && p == Prayer.DHUHR) "الخطبة بعد الأذان" else "الإقامة  ${iqamaText(p, today, cfg, f)}", color = fg.copy(alpha = .75f), fontSize = 17.sp)
                     }
                 }
             }

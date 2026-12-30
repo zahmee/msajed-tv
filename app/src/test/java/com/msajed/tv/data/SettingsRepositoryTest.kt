@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
+import java.time.LocalTime
 
 class SettingsRepositoryTest {
     private class MemoryStore(initial: Preferences = emptyPreferences()) : DataStore<Preferences> {
@@ -41,6 +42,50 @@ class SettingsRepositoryTest {
             assertEquals(DisplayStyle.CLASSIC, result.displayStyle)
             assertEquals("المسجد القديم", result.mosqueName)
         }
+    }
+
+    @Test fun iqamaDurationAndHijriSettingsSurvive() = runBlocking {
+        val store = MemoryStore()
+        val cfg = MosqueConfig(
+            cityName = "النرجس، الرياض",
+            iqamaFixed = mapOf(Prayer.FAJR to LocalTime.of(5, 35)),
+            prayerMinutes = Prayer.entries.associateWith { 10 + it.ordinal }, jumuahPrayerMinutes = 12,
+            monthCorrections = mapOf(HijriMonth(1448, 9) to -1, HijriMonth(1448, 10) to 1),
+        )
+        SettingsRepository(store).save(cfg)
+        val saved = SettingsRepository(store).snapshot.first().config!!
+        assertEquals(cfg.cityName, saved.cityName)
+        assertEquals(cfg.iqamaFixed, saved.iqamaFixed)
+        assertEquals(cfg.prayerMinutes, saved.prayerMinutes)
+        assertEquals(12, saved.jumuahPrayerMinutes)
+        assertEquals(cfg.monthCorrections, saved.monthCorrections)
+        // Going back to minutes after the adhan must also remove the stored clock time.
+        SettingsRepository(store).save(saved.copy(iqamaFixed = emptyMap(), monthCorrections = emptyMap()))
+        val cleared = SettingsRepository(store).snapshot.first().config!!
+        assertTrue(cleared.iqamaFixed.isEmpty() && cleared.monthCorrections.isEmpty())
+    }
+
+    @Test fun dateStylesAndTextSizesSurvive() = runBlocking {
+        val store = MemoryStore()
+        val cfg = MosqueConfig(hijriStyle = DateStyle.NAME_AND_NUMBER, gregorianStyle = DateStyle.NUMBERS,
+            textPercents = mapOf(HeaderText.MOSQUE to 130, HeaderText.GREGORIAN to 80))
+        SettingsRepository(store).save(cfg)
+        val saved = SettingsRepository(store).snapshot.first().config!!
+        assertEquals(cfg.hijriStyle, saved.hijriStyle)
+        assertEquals(cfg.gregorianStyle, saved.gregorianStyle)
+        assertTrue(HeaderText.entries.all { cfg.textPercent(it) == saved.textPercent(it) })
+        // Settings saved before these choices existed keep the look they had.
+        val old = SettingsRepository(MemoryStore(mutablePreferencesOf(booleanPreferencesKey("configured") to true))).snapshot.first().config!!
+        assertTrue(old.hijriStyle == DateStyle.NAME && HeaderText.entries.all { old.textPercent(it) == 100 })
+    }
+
+    @Test fun oldSingleDurationServesEveryPrayerAfterUpdate() = runBlocking {
+        val prefs = mutablePreferencesOf(booleanPreferencesKey("configured") to true,
+            intPreferencesKey("in_prayer_minutes") to 33)
+        val cfg = SettingsRepository(MemoryStore(prefs)).snapshot.first().config!!
+        assertTrue(Prayer.entries.all { cfg.prayerMinutesOf(it) == 33 })
+        assertEquals(33, cfg.jumuahPrayerMinutes)
+        assertTrue(cfg.iqamaFixed.isEmpty() && cfg.monthCorrections.isEmpty())
     }
 
     @Test fun failedSaveDoesNotReplacePreviousSettings() = runBlocking {

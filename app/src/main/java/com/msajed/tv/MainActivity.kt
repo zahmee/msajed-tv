@@ -137,6 +137,7 @@ private fun App(repo: SettingsRepository, demoOffset: Duration) {
             onCancel = if (cfg != null) ({ editing = false; saveError = null }) else null,
             saving = saving,
             storageError = saveError,
+            today = remember { ZonedDateTime.now((cfg ?: MosqueConfig()).zoneId).plus(demoOffset).toLocalDate() },
         )
     } else {
         Display(cfg, demoOffset, snapshot.clockAnchor, snapshot.lastGoodClock, repo,
@@ -240,7 +241,7 @@ private fun Display(
                 })
         } else {
             val date = now.toLocalDate()
-            val f = remember(cfg) { Formatters(cfg.useArabicDigits, cfg.hijriOffsetDays) }
+            val f = remember(cfg) { Formatters(cfg.useArabicDigits, cfg.hijri) }
             // Recomputed only when the date or settings change.
             val today = remember(date, cfg) { PrayerCalculator.compute(date, cfg) }
             val tomorrowFajr = remember(date, cfg) { PrayerCalculator.compute(date.plusDays(1), cfg).fajr }

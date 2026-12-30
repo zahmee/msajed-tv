@@ -14,6 +14,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -23,11 +24,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,13 +38,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -55,6 +58,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -67,15 +71,20 @@ import androidx.core.content.ContextCompat
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.tv.material3.Text
-import com.msajed.tv.data.Cities
 import com.msajed.tv.data.DetectResult
 import com.msajed.tv.data.LocationDetector
+import com.msajed.tv.data.PlacesSource
 import com.msajed.tv.domain.CoordinateInput
 import com.msajed.tv.domain.Geo
+import com.msajed.tv.domain.HeaderText
+import com.msajed.tv.domain.HijriMonth
 import com.msajed.tv.domain.MosqueConfig
+import com.msajed.tv.domain.Places
 import com.msajed.tv.domain.Prayer
-import com.msajed.tv.domain.DisplayStyle
+import com.msajed.tv.domain.PrayerCalculator
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -91,11 +100,14 @@ fun SettingsScreen(
     onCancel: (() -> Unit)?,
     saving: Boolean = false,
     storageError: String? = null,
+    today: LocalDate = LocalDate.now(initial.zoneId),
 ) {
     var c by remember { mutableStateOf(initial) }
-    val f = remember(c.useArabicDigits) { Formatters(c.useArabicDigits) }
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocus() }
+    val f = remember(c.useArabicDigits, c.hijriOffsetDays, c.monthCorrections) { Formatters(c.useArabicDigits, c.hijri) }
+    var tab by remember { mutableStateOf(SettingsTab.MOSQUE) }
+    val tabFocus = remember { SettingsTab.entries.associateWith { FocusRequester() } }
+    LaunchedEffect(Unit) { tabFocus.getValue(tab).requestFocus() }
+    var inContent by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
@@ -105,6 +117,10 @@ fun SettingsScreen(
         onPauseOrDispose { }
     }
     val scope = rememberCoroutineScope()
+    val places by produceState<Places?>(null) { value = PlacesSource.load(context) }
+    var picking by remember { mutableStateOf<Boolean?>(null) }
+    val placeRow = remember { FocusRequester() }
+    LaunchedEffect(picking) { if (picking == false) placeRow.requestFocus() }
     var detecting by remember { mutableStateOf(false) }
     var locStatus by remember { mutableStateOf<String?>(null) }
     // null until the editor is first opened; when it closes, focus returns to the coordinates row.
@@ -114,6 +130,7 @@ fun SettingsScreen(
     // Typed coordinates; an empty field means "keep the current value" (shown faded).
     var latText by remember { mutableStateOf("") }
     var lngText by remember { mutableStateOf("") }
+    var monthNote by remember { mutableStateOf<String?>(null) }
     var saveError by remember { mutableStateOf<String?>(null) }
     var confirmLeave by remember { mutableStateOf(false) }
 
@@ -129,11 +146,13 @@ fun SettingsScreen(
         saveError = null
         val r = typedCoords(lat, lng)
         if (r is CoordinateInput.Valid && (r.latitude != c.latitude || r.longitude != c.longitude)) {
-            c = c.copy(cityName = "", latitude = r.latitude, longitude = r.longitude)
+            val name = places?.nameAt(r.latitude, r.longitude, precise = true)?.label.orEmpty()
+            c = c.copy(cityName = name, latitude = r.latitude, longitude = r.longitude)
         }
     }
 
-    val coordsError = if (coordsEditor != true) null else when (typedCoords(latText, lngText)) {
+    // Kept while another tab is open: a wrong number must stop the save, not disappear.
+    val coordsError = when (typedCoords(latText, lngText)) {
         CoordinateInput.Invalid -> "اكتب رقمين، مثل: ${coordinatePair(21.5433, 39.1728)}"
         CoordinateInput.OutsideSaudi -> "هذه الإحداثيات خارج المملكة، تأكد من الرقمين"
         else -> null
@@ -142,15 +161,30 @@ fun SettingsScreen(
     fun save() {
         if (saving) return
         if (coordsError != null) {
-            saveError = "صحّح الإحداثيات في قسم موقع المسجد أولاً"
+            saveError = "صحّح الإحداثيات أولاً"
+            tab = SettingsTab.MOSQUE
+            coordsEditor = true
             return
         }
         onSave(c)
     }
 
-    BackHandler(enabled = onCancel != null || saving) {
-        if (!saving) { if (c != initial) confirmLeave = true else onCancel?.invoke() }
+    fun openTab(t: SettingsTab) {
+        if (t == tab) return
+        tab = t
+        monthNote = null
+        coordsEditor = null // open, it would take the focus on coming back to its tab
+        if (coordsError == null) {
+            latText = ""
+            lngText = ""
+        }
     }
+
+    BackHandler(enabled = onCancel != null || saving) {
+        if (!saving) { if (c != initial || coordsError != null) confirmLeave = true else onCancel?.invoke() }
+    }
+    // From inside a tab BACK first returns to the tabs, so no list has to be climbed row by row.
+    BackHandler(enabled = inContent && !saving) { tabFocus.getValue(tab).requestFocus() }
 
     fun detectLocation() {
         if (detecting) return
@@ -161,11 +195,11 @@ fun SettingsScreen(
                 locStatus = when (val r = LocationDetector.detect(context)) {
                     is DetectResult.Found -> when (val v = Geo.check(r.latitude, r.longitude)) {
                         is CoordinateInput.Valid -> {
-                            c = c.copy(cityName = "", latitude = v.latitude, longitude = v.longitude)
+                            val name = PlacesSource.load(context).nameAt(v.latitude, v.longitude, precise = false)?.label.orEmpty()
+                            c = c.copy(cityName = name, latitude = v.latitude, longitude = v.longitude)
                             latText = ""
                             lngText = ""
-                            val (city, km) = Cities.nearest(v.latitude, v.longitude)
-                            "تم تحديد الموقع: قرب ${city.name} (${f.number(km.roundToInt())} كم). اضغط حفظ لاعتماده"
+                            "تم تحديد الموقع${if (name.isEmpty()) "" else ": $name"}. الدقة نحو كيلومترين، وتكفي للمواقيت. اضغط حفظ لاعتماده"
                         }
                         else -> "الموقع المكتشف خارج المملكة، فلم يُستخدم"
                     }
@@ -195,125 +229,220 @@ fun SettingsScreen(
     // Compose's TV default keeps the focused row 30% down the screen, which pushes the title off
     // the top; scroll only as far as needed instead.
     DisplayTheme(c.displayStyle) {
-    CompositionLocalProvider(LocalBringIntoViewSpec provides MinimalScroll) {
-        Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.TopCenter) {
+    val density = LocalDensity.current
+    val edgeScroll = remember(density) { EdgeScroll(with(density) { 14.dp.toPx() }) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScroll) {
+        // A long press on OK opens this screen; the rest of that press must not click the first row.
+        var okFresh by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxSize().background(Bg).onPreviewKeyEvent { e ->
+            if (e.key != Key.DirectionCenter && e.key != Key.Enter) return@onPreviewKeyEvent false
+            if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) okFresh = true
+            !okFresh
+        }, contentAlignment = Alignment.TopCenter) {
             Column(
-                Modifier
-                    .widthIn(max = 1100.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 48.dp, vertical = 32.dp),
+                Modifier.widthIn(max = 1100.dp).fillMaxSize().padding(horizontal = 40.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("إعدادات شاشة المسجد", color = Gold, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "الأسهم أعلى وأسفل للتنقل، ويمين ويسار لتغيير القيمة",
-                    color = Soft.copy(alpha = .7f), fontSize = 20.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-
-                TextRow("اسم المسجد", c.mosqueName, { c = c.copy(mosqueName = it.take(60)) })
-
-                Section("موقع المسجد")
-                // Initial focus on the city row so the on-screen keyboard doesn't pop up on entry.
-                StepperRow("المدينة", c.cityName.ifEmpty { "موقع مخصص" },
-                    onDec = { c = c.withCity(-1); locStatus = null; latText = ""; lngText = "" },
-                    onInc = { c = c.withCity(+1); locStatus = null; latText = ""; lngText = "" },
-                    modifier = Modifier.focusRequester(first))
-                ActionRow("تحديد الموقع تلقائياً", if (detecting) "انتظر…" else "اضغط موافق") {
-                    val perm = Manifest.permission.ACCESS_COARSE_LOCATION
-                    if (ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED) {
-                        detectLocation()
-                    } else {
-                        askLocation.launch(perm)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("إعدادات شاشة المسجد", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("يمين ويسار لتغيير القيمة، ورجوع للعودة إلى التبويبات", color = Soft.copy(alpha = .7f), fontSize = 17.sp)
+                }
+                Row(
+                    // Coming up from a wide row lands on the open tab, not on the one above its middle.
+                    Modifier.focusProperties { onEnter = { tabFocus.getValue(tab).requestFocus() } }.focusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SettingsTab.entries.forEach { t ->
+                        TabItem(t.arabic, selected = t == tab, modifier = Modifier.weight(1f)
+                            .focusRequester(tabFocus.getValue(t))
+                            .onFocusChanged { if (it.isFocused) openTab(t) })
                     }
                 }
-                ActionRow("الإحداثيات", coordinatePair(c.latitude, c.longitude),
-                    modifier = Modifier.focusRequester(coordsRow)) { coordsEditor = true }
-                if (coordsEditor == true) {
-                    CoordinatesEditor(
-                        latText, lngText,
-                        latPlaceholder = coord(c.latitude), lngPlaceholder = coord(c.longitude),
-                        error = coordsError,
-                        onLat = { typeCoords(it, lngText) },
-                        onLng = { typeCoords(latText, it) },
-                        onDone = {
-                            if (coordsError == null) {
-                                coordsEditor = false
-                                latText = ""
-                                lngText = ""
+                if (tab == SettingsTab.DATE || tab == SettingsTab.TEXT) HeaderPreview(c, today)
+                key(tab) {
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().onFocusChanged { inContent = it.hasFocus }
+                            .focusGroup().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        when (tab) {
+                            SettingsTab.MOSQUE -> {
+                                EditRow("اسم المسجد", c.mosqueName, { c = c.copy(mosqueName = it.take(60)) })
+                                ActionRow("المدينة أو الحي", c.cityName.ifEmpty { "اختر من القائمة" },
+                                    modifier = Modifier.focusRequester(placeRow)) { if (places != null) picking = true }
+                                ActionRow("تحديد الموقع تلقائياً", if (detecting) "انتظر…" else "اضغط موافق") {
+                                    val perm = Manifest.permission.ACCESS_COARSE_LOCATION
+                                    if (ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED) {
+                                        detectLocation()
+                                    } else {
+                                        askLocation.launch(perm)
+                                    }
+                                }
+                                ActionRow("الإحداثيات", coordinatePair(c.latitude, c.longitude),
+                                    modifier = Modifier.focusRequester(coordsRow)) { coordsEditor = true }
+                                if (coordsEditor == true) {
+                                    CoordinatesEditor(
+                                        latText, lngText,
+                                        latPlaceholder = coord(c.latitude), lngPlaceholder = coord(c.longitude),
+                                        error = coordsError,
+                                        onLat = { typeCoords(it, lngText) },
+                                        onLng = { typeCoords(latText, it) },
+                                        onDone = {
+                                            if (coordsError == null) {
+                                                coordsEditor = false
+                                                latText = ""
+                                                lngText = ""
+                                            } else tabFocus.getValue(tab).requestFocus() // kept as typed; saving will ask for it
+                                        },
+                                    )
+                                }
+                                EditRow("الاسم الظاهر على الشاشة", c.cityName, { c = c.copy(cityName = it.take(40)) })
+                                val nearest = remember(places, c.latitude, c.longitude) { places?.nearestMain(c.latitude, c.longitude) }
+                                val note = locStatus ?: nearest?.let { (town, km) ->
+                                    if (km < 1) "الإحداثيات في وسط ${town.name}. إحداثيات المسجد نفسه أدق"
+                                    else "أقرب مدينة للإحداثيات: ${town.name} (${f.number(km.roundToInt())} كم)"
+                                }
+                                if (note != null) Hint(note)
                             }
-                        },
-                    )
-                }
-                val nearest = remember(c.latitude, c.longitude) { Cities.nearest(c.latitude, c.longitude) }
-                val note = locStatus ?: if (c.cityName.isEmpty()) {
-                    "أقرب مدينة: ${nearest.first.name} (${f.number(nearest.second.roundToInt())} كم)"
-                } else null
-                if (note != null) Text(note, color = Soft.copy(alpha = .75f), fontSize = 18.sp)
-
-                Section("وقت الإقامة بعد الأذان")
-                Prayer.entries.forEach { p ->
-                    StepperRow("إقامة ${p.arabic}", minutes(c.iqamaOf(p)),
-                        onDec = { c = c.withIqama(p, -1) }, onInc = { c = c.withIqama(p, +1) })
-                }
-                StepperRow("مدة الخطبة يوم الجمعة", minutes(c.jumuahMinutes),
-                    onDec = { c = c.copy(jumuahMinutes = (c.jumuahMinutes - 1).coerceIn(10, 90)) },
-                    onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
-
-                Section("الشاشات")
-                ActionRow("صلاحية التشغيل بعد إعادة التشغيل", if (overlayGranted) "ممنوحة" else "تحتاج تفعيل") {
-                    try {
-                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
-                    } catch (_: ActivityNotFoundException) {
-                        startupError = "هذا الجهاز لا يعرض صفحة الصلاحية. استخدم أداة التثبيت المرفقة، ثم اختبر فصل الكهرباء وإعادتها."
-                    } catch (_: SecurityException) {
-                        startupError = "الجهاز منع فتح صفحة الصلاحية. استخدم أداة التثبيت المرفقة."
+                            SettingsTab.IQAMA -> {
+                                Hint("زر موافق يبدّل بين دقائق بعد الأذان وساعة ثابتة كل يوم")
+                                val day = remember(today, c) { PrayerCalculator.compute(today, c) }
+                                Prayer.entries.forEach { p ->
+                                    val fixed = c.iqamaFixed[p]
+                                    StepperRow("إقامة ${p.arabic}",
+                                        if (fixed == null) "بعد الأذان بـ ${minutes(c.iqamaOf(p))}" else "الساعة ${f.timeOfDay(fixed)}",
+                                        onDec = { c = c.withIqama(p, -1) }, onInc = { c = c.withIqama(p, +1) },
+                                        onOk = { c = c.toggleFixedIqama(p, day.adhanOf(p).toLocalTime()) })
+                                    if (fixed != null && !fixed.isAfter(day.adhanOf(p).toLocalTime())) {
+                                        Text("أذان ${p.arabic} اليوم ${f.timeOfDay(day.adhanOf(p).toLocalTime())}، أي بعد الساعة المختارة. " +
+                                            "في مثل هذا اليوم تُحسب الإقامة بعد الأذان بـ ${minutes(c.iqamaOf(p))}",
+                                            color = Gold, fontSize = 18.sp)
+                                    }
+                                }
+                                StepperRow("مدة الخطبة يوم الجمعة", minutes(c.jumuahMinutes),
+                                    onDec = { c = c.copy(jumuahMinutes = (c.jumuahMinutes - 1).coerceIn(10, 90)) },
+                                    onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
+                            }
+                            SettingsTab.SCREENS -> {
+                                StepperRow("الأدعية قبل الأذان", minutes(c.preAdhanMinutes),
+                                    onDec = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes - 1).coerceIn(0, 30)) },
+                                    onInc = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes + 1).coerceIn(0, 30)) })
+                                Hint("مدة شاشة الصلاة بعد الإقامة")
+                                Prayer.entries.forEach { p ->
+                                    StepperRow("صلاة ${p.arabic}", minutes(c.prayerMinutesOf(p)),
+                                        onDec = { c = c.withPrayerMinutes(p, -1) }, onInc = { c = c.withPrayerMinutes(p, +1) })
+                                }
+                                StepperRow("صلاة الجمعة بعد الخطبة", minutes(c.jumuahPrayerMinutes),
+                                    onDec = { c = c.copy(jumuahPrayerMinutes = (c.jumuahPrayerMinutes - 1).coerceIn(5, 60)) },
+                                    onInc = { c = c.copy(jumuahPrayerMinutes = (c.jumuahPrayerMinutes + 1).coerceIn(5, 60)) })
+                                StepperRow("أذكار بعد الصلاة",
+                                    if (c.postPrayerAdhkarMinutes == 0) "إيقاف" else minutes(c.postPrayerAdhkarMinutes),
+                                    onDec = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes - 1).coerceIn(0, 30)) },
+                                    onInc = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
+                            }
+                            SettingsTab.LOOK -> {
+                                StepperRow("تصميم الواجهة", c.displayStyle.arabic,
+                                    onDec = { c = c.copy(displayStyle = c.displayStyle.step(-1)) },
+                                    onInc = { c = c.copy(displayStyle = c.displayStyle.step(+1)) })
+                                StepperRow("شكل الأرقام", if (c.useArabicDigits) "عربية ١٢٣" else "إنجليزية 123",
+                                    onDec = { c = c.copy(useArabicDigits = !c.useArabicDigits) },
+                                    onInc = { c = c.copy(useArabicDigits = !c.useArabicDigits) })
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                                    StylePreview(c, Modifier.width(345.dp))
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(c.displayStyle.description, color = Soft, fontSize = 20.sp)
+                                        Hint("معاينة بأوقات توضيحية")
+                                    }
+                                }
+                            }
+                            SettingsTab.DATE -> {
+                                StepperRow("شكل التاريخ الهجري", f.hijri(today, c.hijriStyle),
+                                    onDec = { c = c.copy(hijriStyle = c.hijriStyle.step(-1)) },
+                                    onInc = { c = c.copy(hijriStyle = c.hijriStyle.step(+1)) })
+                                StepperRow("شكل التاريخ الميلادي", f.gregorian(today, c.gregorianStyle),
+                                    onDec = { c = c.copy(gregorianStyle = c.gregorianStyle.step(-1)) },
+                                    onInc = { c = c.copy(gregorianStyle = c.gregorianStyle.step(+1)) })
+                                Text(monthNote ?: "عند إعلان الرؤية: يمين لتأخير بداية الشهر يوماً، ويسار لتقديمها. الشهور التالية تتبع تقويم أم القرى",
+                                    color = if (monthNote != null) Gold else Soft.copy(alpha = .75f), fontSize = 18.sp)
+                                // The rows stay on the same two months while their starts are being moved.
+                                val thisMonth = remember { initial.hijri.fromGregorian(today)?.yearMonth }
+                                fun moveStart(m: HijriMonth, step: Int) {
+                                    val days = (c.monthCorrections[m] ?: 0) + step
+                                    if (days !in -1..1) return
+                                    val moved = c.hijri.withMonthStart(m, days)
+                                    if (moved != null) c = c.copy(monthCorrections = moved)
+                                    monthNote = if (moved != null) null else
+                                        "لا يمكن: سيصبح شهر ${m.previous().arabic} ${f.number(if (step > 0) 31 else 28)} يوماً"
+                                }
+                                listOfNotNull(thisMonth, thisMonth?.next()).forEach { m ->
+                                    val start = c.hijri.monthStart(m) ?: return@forEach
+                                    val moved = when (c.monthCorrections[m] ?: 0) { 1 -> " (بعد التقويم بيوم)"; -1 -> " (قبل التقويم بيوم)"; else -> "" }
+                                    StepperRow("بداية ${m.arabic} ${f.number(m.year)}", f.dayMonth(start) + moved,
+                                        onDec = { moveStart(m, -1) }, onInc = { moveStart(m, +1) })
+                                }
+                                StepperRow("تعديل كل الأيام", signed(c.hijriOffsetDays, "يوم"),
+                                    onDec = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays - 1).coerceIn(-2, 2)) },
+                                    onInc = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays + 1).coerceIn(-2, 2)) })
+                            }
+                            SettingsTab.TEXT -> HeaderText.entries.forEach { t ->
+                                val percent = c.textPercent(t)
+                                StepperRow("حجم ${t.arabic}", if (percent == 100) "الأصلي" else "${f.number(percent)}٪",
+                                    onDec = { c = c.withTextPercent(t, -10) }, onInc = { c = c.withTextPercent(t, +10) })
+                            }
+                            SettingsTab.TIMES -> {
+                                Hint("لمطابقة التقويم الرسمي عند وجود فرق دقائق")
+                                Prayer.entries.forEach { p ->
+                                    val adj = c.adjustments[p] ?: 0
+                                    StepperRow("تعديل ${p.arabic}", signed(adj, "دقيقة"),
+                                        onDec = { c = c.withAdjustment(p, -1) }, onInc = { c = c.withAdjustment(p, +1) })
+                                }
+                            }
+                            SettingsTab.SYSTEM -> {
+                                ActionRow("صلاحية التشغيل بعد إعادة التشغيل", if (overlayGranted) "ممنوحة" else "تحتاج تفعيل") {
+                                    try {
+                                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
+                                    } catch (_: ActivityNotFoundException) {
+                                        startupError = "هذا الجهاز لا يعرض صفحة الصلاحية. استخدم أداة التثبيت المرفقة، ثم اختبر فصل الكهرباء وإعادتها."
+                                    } catch (_: SecurityException) {
+                                        startupError = "الجهاز منع فتح صفحة الصلاحية. استخدم أداة التثبيت المرفقة."
+                                    }
+                                }
+                                Hint("يلزم اختبار بدء التشغيل على الجهاز الفعلي. بعد انقطاع الكهرباء تعود المواقيت وحدها إذا حافظت الساعة على وقتها، وإلا طُلب تأكيدها.")
+                                startupError?.let { Text(it, color = Gold, fontSize = 18.sp) }
+                            }
+                        }
                     }
                 }
-                Text("يلزم اختبار بدء التشغيل على الجهاز الفعلي. بعد انقطاع الكهرباء تعود المواقيت وحدها إذا حافظت الساعة على وقتها، وإلا طُلب تأكيدها.", color = Soft.copy(alpha = .75f), fontSize = 17.sp)
-                startupError?.let { Text(it, color = Gold, fontSize = 18.sp) }
-                StepperRow("تصميم الواجهة", c.displayStyle.arabic,
-                    onDec = { c = c.copy(displayStyle = DisplayStyle.entries[(c.displayStyle.ordinal - 1).mod(DisplayStyle.entries.size)]) },
-                    onInc = { c = c.copy(displayStyle = DisplayStyle.entries[(c.displayStyle.ordinal + 1).mod(DisplayStyle.entries.size)]) })
-                Text(c.displayStyle.description, color = Soft, fontSize = 18.sp)
-                StylePreview(c.displayStyle)
-                StepperRow("الأدعية قبل الأذان", minutes(c.preAdhanMinutes),
-                    onDec = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes - 1).coerceIn(0, 30)) },
-                    onInc = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes + 1).coerceIn(0, 30)) })
-                StepperRow("مدة شاشة الصلاة بعد الإقامة", minutes(c.inPrayerMinutes),
-                    onDec = { c = c.copy(inPrayerMinutes = (c.inPrayerMinutes - 1).coerceIn(5, 60)) },
-                    onInc = { c = c.copy(inPrayerMinutes = (c.inPrayerMinutes + 1).coerceIn(5, 60)) })
-                StepperRow("أذكار بعد الصلاة",
-                    if (c.postPrayerAdhkarMinutes == 0) "إيقاف" else minutes(c.postPrayerAdhkarMinutes),
-                    onDec = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes - 1).coerceIn(0, 30)) },
-                    onInc = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
-                StepperRow("شكل الأرقام", if (c.useArabicDigits) "عربية ١٢٣" else "إنجليزية 123",
-                    onDec = { c = c.copy(useArabicDigits = !c.useArabicDigits) },
-                    onInc = { c = c.copy(useArabicDigits = !c.useArabicDigits) })
-
-                Section("تصحيح الأوقات لمطابقة التقويم الرسمي")
-                Prayer.entries.forEach { p ->
-                    val adj = c.adjustments[p] ?: 0
-                    StepperRow("تعديل ${p.arabic}", signed(adj, "دقيقة"),
-                        onDec = { c = c.withAdjustment(p, -1) }, onInc = { c = c.withAdjustment(p, +1) })
+                val saveFocus = remember { FocusRequester() }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    // Coming down the list must land on Save; by position alone it could be Cancel.
+                    Row(Modifier.focusProperties { onEnter = { saveFocus.requestFocus() } }.focusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ActionButton(if (saving) "جارٍ الحفظ…" else "حفظ", primary = true,
+                            modifier = Modifier.focusRequester(saveFocus), compact = true) { save() }
+                        if (onCancel != null) ActionButton("إلغاء", primary = false, compact = true) { if (!saving) onCancel() }
+                    }
+                    (saveError ?: storageError)?.let { Text(it, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
                 }
-                StepperRow("تعديل التاريخ الهجري", signed(c.hijriOffsetDays, "يوم"),
-                    onDec = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays - 1).coerceIn(-2, 2)) },
-                    onInc = { c = c.copy(hijriOffsetDays = (c.hijriOffsetDays + 1).coerceIn(-2, 2)) })
-
-                Spacer(Modifier.height(16.dp))
-                saveError?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-                storageError?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ActionButton(if (saving) "جارٍ الحفظ…" else "حفظ", primary = true) { save() }
-                    if (onCancel != null) ActionButton("إلغاء", primary = false) { if (!saving) onCancel() }
-                }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }
 
+    val list = places
+    if (picking == true && list != null) {
+        PlacePicker(list, start = list.nearestMain(c.latitude, c.longitude)?.first, f = f,
+            onPick = {
+                c = c.copy(cityName = it.label, latitude = it.latitude, longitude = it.longitude)
+                locStatus = null
+                latText = ""
+                lngText = ""
+                picking = false
+            },
+            onDismiss = { picking = false })
+    }
     if (confirmLeave) {
         LeaveDialog(
             onSave = { confirmLeave = false; save() },
@@ -331,7 +460,40 @@ fun SettingsScreen(
     }
 }
 
-/** BACK with unsaved changes: the Save button is far down the list, so offer it here. */
+private enum class SettingsTab(val arabic: String) {
+    MOSQUE("المسجد"),
+    IQAMA("الإقامة"),
+    SCREENS("الشاشات"),
+    LOOK("المظهر"),
+    DATE("التاريخ"),
+    TEXT("الخط"),
+    TIMES("المواقيت"),
+    SYSTEM("النظام"),
+}
+
+/** Opens its section as soon as it gets the focus, so OK is never needed. */
+@Composable
+private fun TabItem(title: String, selected: Boolean, modifier: Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Box(
+        modifier
+            .focusable(interactionSource = source)
+            .background(if (focused) Gold else if (selected) Focus else CardBg, rowShape)
+            .border(2.dp, if (selected) Gold else Color.Transparent, rowShape)
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, color = if (focused) Bg else Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, color = Soft.copy(alpha = .75f), fontSize = 18.sp)
+}
+
+/** BACK with unsaved changes: offer to save them here. */
 @Composable
 private fun LeaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
     Dialog(onDismissRequest = onStay, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -356,15 +518,14 @@ private fun LeaveDialog(onSave: () -> Unit, onDiscard: () -> Unit, onStay: () ->
     }
 }
 
-/** Interface defaults = scroll the focused row just into view. */
-private val MinimalScroll = object : BringIntoViewSpec {}
-
-private fun MosqueConfig.withCity(step: Int): MosqueConfig {
-    val list = Cities.saudi
-    val i = list.indexOfFirst { it.name == cityName }
-    // From custom coordinates, the first press snaps to the nearest city.
-    val city = if (i < 0) Cities.nearest(latitude, longitude).first else list[(i + step).mod(list.size)]
-    return copy(cityName = city.name, latitude = city.latitude, longitude = city.longitude)
+/** Scrolls the focused row just into view, with room for the frame around a text field. */
+private class EdgeScroll(private val margin: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
+        size + 2 * margin > containerSize -> super.calculateScrollDistance(offset, size, containerSize)
+        offset < margin -> offset - margin
+        offset + size + margin > containerSize -> offset + size + margin - containerSize
+        else -> 0f
+    }
 }
 
 private fun coord(x: Double) = "%.4f".format(Locale.ROOT, x)
@@ -373,16 +534,31 @@ private fun coord(x: Double) = "%.4f".format(Locale.ROOT, x)
 private fun coordinatePair(lat: Double, lng: Double): String =
     BidiFormatter.getInstance(true).unicodeWrap("${coord(lat)}, ${coord(lng)}", TextDirectionHeuristicsCompat.LTR)
 
-private fun MosqueConfig.withIqama(p: Prayer, step: Int) =
-    copy(iqamaMinutes = iqamaMinutes + (p to (iqamaOf(p) + step).coerceIn(1, 60)))
+/** One minute after the adhan, or five on the clock when the iqama is at a fixed time. */
+private fun MosqueConfig.withIqama(p: Prayer, step: Int): MosqueConfig {
+    val fixed = iqamaFixed[p] ?: return copy(iqamaMinutes = iqamaMinutes + (p to (iqamaOf(p) + step).coerceIn(1, 60)))
+    return copy(iqamaFixed = iqamaFixed + (p to fixed.plusMinutes(5L * step).coerceIn(MosqueConfig.fixedIqamaRange(p))))
+}
+
+/** Starts from today's iqama, rounded up to five minutes. The minutes are kept for switching back. */
+private fun MosqueConfig.toggleFixedIqama(p: Prayer, adhan: LocalTime): MosqueConfig {
+    if (p in iqamaFixed) return copy(iqamaFixed = iqamaFixed - p)
+    val minutes = (adhan.toSecondOfDay() / 60 + iqamaOf(p) + 4) / 5 * 5
+    val time = LocalTime.of(minutes / 60 % 24, minutes % 60).coerceIn(MosqueConfig.fixedIqamaRange(p))
+    return copy(iqamaFixed = iqamaFixed + (p to time))
+}
+
+private fun MosqueConfig.withPrayerMinutes(p: Prayer, step: Int) =
+    copy(prayerMinutes = prayerMinutes + (p to (prayerMinutesOf(p) + step).coerceIn(5, 60)))
+
+
+private inline fun <reified T : Enum<T>> T.step(by: Int): T = enumValues<T>().let { it[(ordinal + by).mod(it.size)] }
+
+private fun MosqueConfig.withTextPercent(t: HeaderText, step: Int) =
+    copy(textPercents = textPercents + (t to (textPercent(t) + step).coerceIn(MosqueConfig.TEXT_PERCENTS)))
 
 private fun MosqueConfig.withAdjustment(p: Prayer, step: Int) =
     copy(adjustments = adjustments + (p to ((adjustments[p] ?: 0) + step).coerceIn(-15, 15)))
-
-@Composable
-private fun Section(title: String) {
-    Text(title, color = Gold, fontSize = 26.sp, modifier = Modifier.padding(top = 18.dp))
-}
 
 private val rowShape = RoundedCornerShape(14.dp)
 
@@ -393,6 +569,7 @@ private fun StepperRow(
     onDec: () -> Unit,
     onInc: () -> Unit,
     modifier: Modifier = Modifier,
+    onOk: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Row(
@@ -404,27 +581,27 @@ private fun StepperRow(
                 when (e.key) {
                     Key.DirectionRight -> { onInc(); true }
                     Key.DirectionLeft -> { onDec(); true }
+                    Key.DirectionCenter, Key.Enter ->
+                        if (onOk != null && e.nativeKeyEvent.repeatCount == 0) { onOk(); true } else false
                     else -> false
                 }
             }
             .focusable()
             .background(if (focused) Focus else CardBg, rowShape)
             .border(2.dp, if (focused) Gold else Color.Transparent, rowShape)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 22.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = Soft, fontSize = 24.sp)
-        Text(
-            if (focused) "‹  $value  ›" else value,
-            color = if (focused) Gold else Soft, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-        )
+        Text(label, Modifier.weight(1f), color = Soft, fontSize = 22.sp)
+        val choice = if (focused) "‹  $value  ›" else value
+        Text(choice, color = if (focused) Gold else Soft, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 /** [modifier] goes on the text field itself, so a FocusRequester targets the input. */
 @Composable
-private fun TextRow(
+internal fun TextRow(
     label: String,
     value: String,
     onChange: (String) -> Unit,
@@ -434,17 +611,17 @@ private fun TextRow(
     placeholder: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val style = TextStyle(color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    val style = TextStyle(color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Row(
         Modifier
             .fillMaxWidth()
             .background(if (focused) Focus else CardBg, rowShape)
             .border(2.dp, if (focused) Gold else Color.Transparent, rowShape)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 22.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = Soft, fontSize = 24.sp)
+        Text(label, color = Soft, fontSize = 22.sp)
         BasicTextField(
             value = value,
             onValueChange = onChange,
@@ -470,6 +647,28 @@ private fun TextRow(
     }
 }
 
+/** A plain row until pressed: a text field here would open the keyboard on the way down. */
+@Composable
+private fun EditRow(label: String, value: String, onChange: (String) -> Unit) {
+    // false after BACK returns the focus to the row; null when the focus went elsewhere by itself.
+    var editing by remember { mutableStateOf<Boolean?>(null) }
+    val row = remember { FocusRequester() }
+    LaunchedEffect(editing) { if (editing == false) row.requestFocus() }
+    if (editing != true) {
+        ActionRow(label, value.ifEmpty { "بدون اسم" }, modifier = Modifier.focusRequester(row)) { editing = true }
+    } else {
+        val field = remember { FocusRequester() }
+        var entered by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { field.requestFocus() }
+        BackHandler { editing = false }
+        TextRow(label, value, onChange,
+            modifier = Modifier.focusRequester(field).onFocusChanged {
+                if (it.isFocused) entered = true else if (entered && editing == true) editing = null
+            },
+            imeAction = ImeAction.Done, placeholder = "بدون اسم")
+    }
+}
+
 @Composable
 private fun ActionRow(
     label: String,
@@ -485,12 +684,12 @@ private fun ActionRow(
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .background(if (focused) Focus else CardBg, rowShape)
             .border(2.dp, if (focused) Gold else Color.Transparent, rowShape)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 22.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = Soft, fontSize = 24.sp)
-        Text(value, color = if (focused) Gold else Soft, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Soft, fontSize = 22.sp)
+        Text(value, color = if (focused) Gold else Soft, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -521,17 +720,14 @@ private fun CoordinatesEditor(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            "من خرائط جوجل في الجوال: اضغط مطوّلاً على موقع المسجد فيظهر رقمان، " +
-                "الأول خط العرض والثاني خط الطول. يُعتمد الموقع عند الضغط على حفظ.",
-            color = Soft.copy(alpha = .75f), fontSize = 18.sp, lineHeight = 28.sp,
-        )
+        // Above the fields: below them it would be out of sight.
+        if (error != null) Text(error, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        else Hint("من خرائط جوجل في الجوال: اضغط مطوّلاً على موقع المسجد فيظهر رقمان، الأول خط العرض والثاني خط الطول")
         TextRow("خط العرض", latText, onLat,
             modifier = Modifier.focusRequester(firstField), numeric = true,
             imeAction = ImeAction.Next, placeholder = latPlaceholder)
         TextRow("خط الطول", lngText, onLng, numeric = true,
             imeAction = ImeAction.Done, placeholder = lngPlaceholder)
-        error?.let { Text(it, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
         ActionButton("تم", primary = true, onClick = onDone)
     }
 }
@@ -541,6 +737,7 @@ internal fun ActionButton(
     text: String,
     primary: Boolean,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -558,8 +755,8 @@ internal fun ActionButton(
                 shape,
             )
             .border(2.dp, Gold, shape)
-            .padding(horizontal = 48.dp, vertical = 14.dp),
+            .padding(horizontal = if (compact) 36.dp else 48.dp, vertical = if (compact) 6.dp else 14.dp),
     ) {
-        Text(text, color = if (focused) Bg else Soft, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = if (focused) Bg else Soft, fontSize = if (compact) 22.sp else 26.sp, fontWeight = FontWeight.Bold)
     }
 }

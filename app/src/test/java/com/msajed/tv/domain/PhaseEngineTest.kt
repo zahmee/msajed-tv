@@ -90,7 +90,7 @@ class PhaseEngineTest {
 
     @Test fun longMaghribCannotHideIshaOrResumeAfterIt() {
         val c = cfg.copy(iqamaMinutes = cfg.iqamaMinutes + (Prayer.MAGHRIB to 60),
-            inPrayerMinutes = 60, postPrayerAdhkarMinutes = 30)
+            prayerMinutes = Prayer.entries.associateWith { 60 }, postPrayerAdhkarMinutes = 30)
         assertEquals(Prayer.ISHA, (phase(monday, 19, 6, c) as ScreenPhase.PreAdhan).prayer)
         assertEquals(Prayer.ISHA, (phase(monday, 19, 10, c) as ScreenPhase.Adhan).prayer)
         assertEquals(Prayer.ISHA, (phase(monday, 19, 20, c) as ScreenPhase.IqamaCountdown).prayer)
@@ -99,7 +99,7 @@ class PhaseEngineTest {
     }
 
     @Test fun overlapBoundaryWorksWithPreAdhanDisabled() {
-        val c = cfg.copy(preAdhanMinutes = 0, iqamaMinutes = cfg.iqamaMinutes + (Prayer.MAGHRIB to 60), inPrayerMinutes = 60)
+        val c = cfg.copy(preAdhanMinutes = 0, iqamaMinutes = cfg.iqamaMinutes + (Prayer.MAGHRIB to 60), prayerMinutes = mapOf(Prayer.MAGHRIB to 60))
         assertEquals(Prayer.MAGHRIB, (phase(monday, 19, 9, c) as ScreenPhase.InPrayer).prayer)
         assertEquals(Prayer.ISHA, (phase(monday, 19, 10, c) as ScreenPhase.Adhan).prayer)
     }
@@ -122,9 +122,47 @@ class PhaseEngineTest {
         // Moon sighting one day earlier than Umm al-Qura: offset +1 must start Ramadan (and Isha +30) a day early.
         val eve = LocalDate.from(java.time.chrono.HijrahDate.of(1448, 9, 1)).minusDays(1)
         assertFalse(PrayerCalculator.isRamadan(eve))
-        assertTrue(PrayerCalculator.isRamadan(eve, hijriOffsetDays = 1))
+        assertTrue(PrayerCalculator.isRamadan(eve, HijriCalendar(offsetDays = 1)))
         val t = PrayerCalculator.compute(eve, cfg.copy(hijriOffsetDays = 1))
         assertEquals(120L, Duration.between(t.maghrib, t.isha).toMinutes())
+    }
+
+    @Test fun eachPrayerHasItsOwnDuration() {
+        val c = cfg.copy(prayerMinutes = mapOf(Prayer.DHUHR to 10, Prayer.ISHA to 40), jumuahPrayerMinutes = 15)
+        assertTrue(phase(monday, 12, 29, c) is ScreenPhase.InPrayer)
+        assertTrue(phase(monday, 12, 30, c) is ScreenPhase.Normal)
+        assertTrue(phase(monday, 20, 9, c) is ScreenPhase.InPrayer)
+        assertTrue(phase(monday, 20, 10, c) is ScreenPhase.Normal)
+        assertTrue(phase(monday, 15, 49, c) is ScreenPhase.InPrayer) // Asr keeps the default 20
+        assertTrue(phase(friday, 12, 44, c) is ScreenPhase.InPrayer) // Friday: khutbah 30, prayer 15
+        assertTrue(phase(friday, 12, 45, c) is ScreenPhase.Normal)
+    }
+
+    @Test fun fixedIqamaTime() {
+        val c = cfg.copy(iqamaFixed = mapOf(Prayer.DHUHR to LocalTime.of(12, 30), Prayer.ASR to LocalTime.of(15, 10)))
+        val day = dayOf(monday)
+        assertEquals(LocalTime.of(12, 30), c.iqamaAt(Prayer.DHUHR, day).toLocalTime())
+        assertTrue(phase(monday, 12, 29, c) is ScreenPhase.IqamaCountdown)
+        assertTrue(phase(monday, 12, 30, c) is ScreenPhase.InPrayer)
+        // Not after the adhan (15:10): that day uses the minutes.
+        assertEquals(LocalTime.of(15, 30), c.iqamaAt(Prayer.ASR, day).toLocalTime())
+        // Friday keeps adhan + khutbah.
+        assertEquals(LocalTime.of(12, 30), c.copy(iqamaFixed = mapOf(Prayer.DHUHR to LocalTime.of(13, 0)))
+            .iqamaAt(Prayer.DHUHR, dayOf(friday)).toLocalTime())
+    }
+
+    @Test fun announcedRamadanStartMovesIshaForThatDayOnly() {
+        val ramadan = HijriMonth(1448, 9)
+        val computedStart = HijriCalendar().monthStart(ramadan)!!
+        val days = listOf(-1, 1).first { HijriCalendar().withMonthStart(ramadan, it) != null }
+        val moved = cfg.copy(monthCorrections = HijriCalendar().withMonthStart(ramadan, days)!!)
+        val edge = if (days == 1) computedStart else computedStart.minusDays(1)
+        val interval = { d: LocalDate, c: MosqueConfig ->
+            PrayerCalculator.compute(d, c).let { Duration.between(it.maghrib, it.isha).toMinutes() }
+        }
+        assertEquals(if (days == 1) 90L else 120L, interval(edge, moved))
+        assertEquals(if (days == 1) 120L else 90L, interval(edge, cfg))
+        assertEquals(120L, interval(computedStart.plusDays(10), moved))
     }
 
     @Test fun adjustmentsApplied() {

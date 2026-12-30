@@ -29,3 +29,7 @@ private fun DisplayPreview(style: DisplayStyle) {
 @Composable private fun NightPreview() = DisplayPreview(DisplayStyle.NIGHT)
 @Preview(name = "المضيئة", widthDp = 960, heightDp = 540, locale = "ar")
 @Composable private fun LightPreview() = DisplayPreview(DisplayStyle.LIGHT)
+@Preview(name = "الرواق", widthDp = 960, heightDp = 540, locale = "ar")
+@Composable private fun RiwaqPreview() = DisplayPreview(DisplayStyle.RIWAQ)
+@Preview(name = "الزليج", widthDp = 960, heightDp = 540, locale = "ar")
+@Composable private fun ZellijPreview() = DisplayPreview(DisplayStyle.ZELLIJ)

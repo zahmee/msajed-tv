@@ -24,7 +24,7 @@ internal fun StatusScreen(title: String, message: String, action: String, onActi
         verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)) {
         Text(title, color = Gold, fontSize = 36.sp)
         Text(message, color = Soft, fontSize = 24.sp, textAlign = TextAlign.Center)
-        ActionButton(action, true, Modifier.focusRequester(focus), onAction)
+        ActionButton(action, true, Modifier.focusRequester(focus), onClick = onAction)
     }
 }
 

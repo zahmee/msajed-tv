@@ -7,12 +7,10 @@ import com.batoulapps.adhan2.data.DateComponents
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZonedDateTime
-import java.time.chrono.HijrahDate
-import java.time.temporal.ChronoField
 
 /**
  * Offline prayer-time calculation using the Umm al-Qura method.
- * java.time's HijrahChronology is Umm al-Qura based, so Ramadan detection needs no extra data.
+ * Ramadan comes from [HijriCalendar], so it follows the date shown on the screen.
  */
 object PrayerCalculator {
 
@@ -29,7 +27,7 @@ object PrayerCalculator {
             return base.plusMinutes(adj.toLong())
         }
 
-        val ramadanExtra = if (isRamadan(date, cfg.hijriOffsetDays)) cfg.ramadanIshaExtraMinutes.toLong() else 0L
+        val ramadanExtra = if (isRamadan(date, cfg.hijri)) cfg.ramadanIshaExtraMinutes.toLong() else 0L
 
         return DayTimes(
             date = date,
@@ -42,7 +40,7 @@ object PrayerCalculator {
         )
     }
 
-    /** Follows the displayed Hijri date, so a moon-sighting offset also moves Ramadan. */
-    fun isRamadan(date: LocalDate, hijriOffsetDays: Int = 0): Boolean =
-        HijrahDate.from(date.plusDays(hijriOffsetDays.toLong())).get(ChronoField.MONTH_OF_YEAR) == 9
+    /** Follows the displayed Hijri date, so a moon-sighting correction also moves Ramadan. */
+    fun isRamadan(date: LocalDate, hijri: HijriCalendar = HijriCalendar()): Boolean =
+        hijri.fromGregorian(date)?.month == 9
 }

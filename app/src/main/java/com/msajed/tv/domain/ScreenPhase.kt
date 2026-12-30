@@ -46,10 +46,8 @@ object PhaseEngine {
             val preStart = adhan.minusMinutes(cfg.preAdhanMinutes.toLong())
             val jumuah = today.isFriday && p == Prayer.DHUHR
 
-            val iqama = adhan.plusMinutes(
-                (if (jumuah) cfg.jumuahMinutes else cfg.iqamaOf(p)).toLong()
-            )
-            val prayerEnd = iqama.plusMinutes(cfg.inPrayerMinutes.toLong())
+            val iqama = cfg.iqamaAt(p, today)
+            val prayerEnd = iqama.plusMinutes((if (jumuah) cfg.jumuahPrayerMinutes else cfg.prayerMinutesOf(p)).toLong())
             val adhkarEnd = prayerEnd.plusMinutes(cfg.postPrayerAdhkarMinutes.toLong())
 
             if (now.inRange(preStart, adhan)) return ScreenPhase.PreAdhan(p, adhan)

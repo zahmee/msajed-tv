@@ -1,6 +1,5 @@
 package com.msajed.tv.domain
 
-import com.msajed.tv.data.Cities
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -39,9 +38,6 @@ class GeoTest {
         assertEquals(CoordinateInput.OutsideSaudi, Geo.check(40.0, 20.0))
     }
 
-    @Test fun nearestCity() {
-        val (city, km) = Cities.nearest(21.49, 39.19) // south Jeddah
-        assertEquals("جدة", city.name)
-        assertEquals(6.0, km, 1.5)
-    }
+    @Test fun distance() =
+        assertEquals(6.0, Geo.distanceKm(21.49, 39.19, 21.5433, 39.1728), 1.5) // south Jeddah to its centre
 }
