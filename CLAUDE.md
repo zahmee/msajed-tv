@@ -11,6 +11,15 @@
   Everything committed is visible to everyone: no keys, addresses, real mosque settings or private notes.
 - `README.md` is the public description (Arabic first, then English; pictures in `docs/images/`). Keep it true when features change.
 
+## Releases (owner's standing instruction, 2026-12-30)
+- When a version upgrade is finished, publish it as a new GitHub release so people can update. Steps: `docs/releasing.md`.
+  Raise versionCode and versionName, write `docs/releases/<version>.md` (first line = title), update README and
+  `docs/install.md` if something changed, run `.\scripts\release.ps1` (tests, signed build, checks), install that APK over the
+  previous release on the emulator and see that the settings stay, commit and push main, then `.\scripts\release.ps1 -Publish`.
+- Never change the applicationId, the signing key or the asset name `Msajed-TV.apk`, and never replace a published file:
+  users update by installing over the old version from one fixed link.
+- The app has no INTERNET permission and promises so in the README; the script refuses to publish an APK that asks for it.
+
 ## Goal
 A full-screen app for mosque TV screens. Most mosques have NO internet → must work fully offline.
 Saudi Arabia, Umm al-Qura calculation method.
@@ -115,6 +124,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 
 ## Commands (PowerShell, from D:\msajed)
 - Build + tests: `.\gradlew.bat testDebugUnitTest assembleDebug`
+- Check a release / publish it: `.\scripts\release.ps1` / `.\scripts\release.ps1 -Publish`
 - Connect TV: `.\scripts\connect-tv.ps1 -Ip 192.168.x.x -Port 5555`
 - Install + launch: `.\scripts\install-tv.ps1`
 - adb lives at `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` (not on PATH — see scripts/setup-env.ps1)

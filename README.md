@@ -12,6 +12,18 @@
 
 صُمم لمساجد المملكة العربية السعودية، ويحسب المواقيت على الجهاز نفسه بطريقة أم القرى.
 
+## التحميل والتثبيت
+
+**[تحميل أحدث نسخة](https://github.com/zahmee/msajed-tv/releases/latest/download/Msajed-TV.apk)** · [دليل التثبيت والتحديث](docs/install.md) · [كل النسخ والجديد فيها](https://github.com/zahmee/msajed-tv/releases)
+
+١. حمّل الملف، وانقله إلى التلفزيون بذاكرة فلاش أو من الجوال.
+
+٢. افتحه على التلفزيون ووافق على التثبيت.
+
+٣. اكتب اسم المسجد، واختر مكانه، وحدد أوقات الإقامة، ثم احفظ.
+
+عند صدور نسخة جديدة ثبّتها فوق القديمة، فتبقى إعداداتك كما هي.
+
 ## لماذا هذا المشروع؟
 
 أغلب المساجد ليس فيها إنترنت، وكثير من شاشات المواقيت مكلفة أو تحتاج إلى متابعة. هذا التطبيق يحوّل أي تلفزيون أو جهاز عرض يعمل بنظام أندرويد إلى شاشة مسجد تعمل وحدها طوال اليوم.
@@ -101,12 +113,12 @@
 
 ## حالة المشروع
 
-الإصدار الحالي ٠٫٣٫٠، وهو نسخة تجريبية:
+المشروع في مرحلة تجريبية:
 
 - قارن المواقيت بتقويم أم القرى في مدينتك قبل الاعتماد عليها، ولا تعتمد على الشاشة وحدها في رفع الأذان.
 - الآيات والأحاديث والأدعية المعروضة لم تُراجع بعد مراجعة شرعية نهائية.
 - بقي ٥٠١ مركز رسمي لم نجد له موقعًا مؤكدًا، وأسماؤها في [قائمة المراكز الناقصة](docs/places-missing.md). من لم يجد مكانه يختار الأقرب ثم يكتب إحداثيات المسجد.
-- الخطوات القادمة في [قائمة الميزات المقترحة](docs/features-backlog.md).
+- الخطوات القادمة في [قائمة الميزات المقترحة](docs/features-backlog.md)، وطريقة نشر النسخ في [دليل النشر](docs/releasing.md).
 
 ## الخصوصية
 
@@ -143,6 +155,10 @@ Msajed TV is a free, open-source prayer-times display for mosque TVs. It runs on
 
 It is made for mosques in Saudi Arabia: times are calculated on the device with the Umm al-Qura method. The interface is in Arabic.
 
+### Download
+
+**[Download the latest APK](https://github.com/zahmee/msajed-tv/releases/latest/download/Msajed-TV.apk)** and open it on the TV (USB drive, or a file-transfer app such as Send files to TV). Allow installing from that file manager when asked. To update, install the new APK over the old one: the settings are kept. The app never goes online, so it cannot update itself; to hear about new versions choose Watch → Custom → Releases on this page.
+
 ### What the screen shows
 
 | Phase | Display |
@@ -169,7 +185,7 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 
 ### Status
 
-Version 0.3.0 is a trial release. Compare the times with the official Umm al-Qura calendar for your city before relying on them. The Quran, hadith and supplication texts still await a final religious review. For mosques without internet, use a device with a battery-backed clock (RTC).
+The app is in its trial phase. Compare the times with the official Umm al-Qura calendar for your city before relying on them. The Quran, hadith and supplication texts still await a final religious review. For mosques without internet, use a device with a battery-backed clock (RTC).
 
 ### Build and install
 
@@ -208,7 +224,7 @@ Kotlin, Jetpack Compose for TV, DataStore, and [adhan2](https://github.com/batou
 | `app/src/main/java/com/msajed/tv/ui` | TV screens and settings |
 | `app/src/main/java/com/msajed/tv/data` | Saved settings and displayed texts |
 | `tools` | Builds the places list |
-| `scripts` | Connects to a TV and installs the app |
+| `scripts` | Connects to a TV, installs the app, publishes releases |
 
 ### Contributing
 
