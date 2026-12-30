@@ -1,0 +1,219 @@
+# شاشة المسجد — Msajed TV
+
+[العربية](#العربية) · [English](#english)
+
+![التصميم التراثي](docs/images/design-classic.jpg)
+
+<a id="العربية"></a>
+
+<div dir="rtl">
+
+تطبيق مجاني ومفتوح المصدر يعرض مواقيت الصلاة على شاشة التلفزيون في المسجد. يعمل دون إنترنت، ويُضبط كله بالريموت، بلا حساب ولا إعلانات ولا اشتراك.
+
+صُمم لمساجد المملكة العربية السعودية، ويحسب المواقيت على الجهاز نفسه بطريقة أم القرى.
+
+## لماذا هذا المشروع؟
+
+أغلب المساجد ليس فيها إنترنت، وكثير من شاشات المواقيت مكلفة أو تحتاج إلى متابعة. هذا التطبيق يحوّل أي تلفزيون أو جهاز عرض يعمل بنظام أندرويد إلى شاشة مسجد تعمل وحدها طوال اليوم.
+
+## كيف تعمل الشاشة خلال اليوم
+
+١. **الشاشة الرئيسية:** الساعة، والتاريخ الهجري والميلادي، واسم المسجد، ومواقيت الأذان والإقامة والشروق، والوقت المتبقي على الأذان القادم.
+
+٢. **قبل الأذان:** عد تنازلي مع آية أو دعاء.
+
+٣. **عند الأذان:** تنبيه مرئي باسم الصلاة. لا يصدر صوت، لأن المؤذن هو من يرفع الأذان.
+
+٤. **انتظار الإقامة:** عد تنازلي للإقامة مع نصوص متغيرة.
+
+٥. **أثناء الصلاة:** شاشة سوداء فيها ساعة خافتة فقط، حتى لا تشغل المصلين.
+
+٦. **بعد الصلاة:** أذكار ما بعد الصلاة لمن يفعّلها، ثم العودة إلى الشاشة الرئيسية.
+
+وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/screen-before-adhan.jpg" alt="شاشة ما قبل الأذان" width="400"><br>قبل الأذان</td>
+    <td align="center"><img src="docs/images/screen-adhan.jpg" alt="شاشة الأذان" width="400"><br>عند الأذان</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/screen-iqama.jpg" alt="شاشة انتظار الإقامة" width="400"><br>انتظار الإقامة</td>
+    <td align="center"><img src="docs/images/screen-prayer.jpg" alt="شاشة الصلاة" width="400"><br>أثناء الصلاة</td>
+  </tr>
+</table>
+
+## المزايا
+
+**المواقيت والتاريخ**
+
+- حساب المواقيت على الجهاز بطريقة أم القرى، مع تعديل بالدقائق لكل صلاة عند الحاجة.
+- الإقامة بعدد دقائق بعد الأذان أو بساعة ثابتة، لكل صلاة على حدة.
+- مدة مستقلة لشاشة كل صلاة، ولصلاة الجمعة وخطبتها.
+- تقديم بداية الشهر الهجري أو تأخيرها يومًا عند إعلان الرؤية.
+
+**المكان**
+
+- أكثر من أربعة آلاف مدينة ومركز وقرية وحي في المملكة، مع بحث بالاسم، وكلها داخل التطبيق.
+- تحديد الموقع تلقائيًا، أو كتابة إحداثيات المسجد بدقة.
+
+**المظهر**
+
+- خمسة تصاميم: التراثية، والليلية، والمضيئة، والرواق، والزليج.
+- اختيار شكل التاريخ الهجري والميلادي، وأحجام الخط، وشكل الأرقام.
+
+**الاعتمادية**
+
+- يعود وحده بعد انقطاع الكهرباء، إذا مُنح صلاحية التشغيل التلقائي.
+- يتحقق من ساعة الجهاز، ولا يعرض المواقيت إذا شك في صحتها حتى يؤكدها المستخدم.
+- يُبقي الشاشة مضاءة، ويتجاهل زر الرجوع حتى لا تُغلق بالخطأ.
+
+## التصاميم
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/design-night.jpg" alt="التصميم الليلي" width="400"><br>الليلية</td>
+    <td align="center"><img src="docs/images/design-light.jpg" alt="التصميم المضيء" width="400"><br>المضيئة</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/design-riwaq.jpg" alt="تصميم الرواق" width="400"><br>الرواق</td>
+    <td align="center"><img src="docs/images/design-zellij.jpg" alt="تصميم الزليج" width="400"><br>الزليج</td>
+  </tr>
+</table>
+
+## الإعدادات
+
+كل الإعدادات في تبويبات تُستخدم بأسهم الريموت: المسجد، الإقامة، الشاشات، المظهر، التاريخ، الخط، المواقيت، النظام.
+
+لفتحها من شاشة العرض اضغط مطوّلًا على زر موافق في الريموت.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/settings-date.jpg" alt="تبويب التاريخ" width="400"><br>تبويب التاريخ</td>
+    <td align="center"><img src="docs/images/settings-place.jpg" alt="اختيار المكان" width="400"><br>اختيار مكان المسجد</td>
+  </tr>
+</table>
+
+## الجهاز المناسب
+
+- تلفزيون أو جهاز عرض بنظام أندرويد ٨ أو أحدث، مع ريموت. لا يصلح التطبيق للجوال.
+- إذا كان المسجد بلا إنترنت فاختر جهازًا فيه بطارية للساعة الداخلية. بدونها قد تخطئ الساعة بعد انقطاع الكهرباء، فيطلب التطبيق تأكيد الوقت قبل عرض المواقيت.
+
+## حالة المشروع
+
+الإصدار الحالي ٠٫٣٫٠، وهو نسخة تجريبية:
+
+- قارن المواقيت بتقويم أم القرى في مدينتك قبل الاعتماد عليها، ولا تعتمد على الشاشة وحدها في رفع الأذان.
+- الآيات والأحاديث والأدعية المعروضة لم تُراجع بعد مراجعة شرعية نهائية.
+- بقي ٥٠١ مركز رسمي لم نجد له موقعًا مؤكدًا، وأسماؤها في [قائمة المراكز الناقصة](docs/places-missing.md). من لم يجد مكانه يختار الأقرب ثم يكتب إحداثيات المسجد.
+- الخطوات القادمة في [قائمة الميزات المقترحة](docs/features-backlog.md).
+
+## الخصوصية
+
+- لا يطلب التطبيق صلاحية الإنترنت أصلًا، فلا يستطيع إرسال أي بيانات.
+- لا حسابات ولا إعلانات ولا تتبع، والإعدادات محفوظة على الجهاز وحده.
+- صلاحية الموقع اختيارية وتقريبية، وتُستخدم فقط عند الضغط على زر تحديد الموقع.
+
+## المساهمة
+
+المشروع مفتوح للجميع، وأكثر ما يفيدنا:
+
+- الإبلاغ عن فرق في المواقيت، مع ذكر المدينة والتاريخ والصلاة.
+- إرسال أسماء القرى والمراكز الناقصة مع مواقعها.
+- مراجعة النصوص الشرعية بمصادرها.
+- تجربة التطبيق على أجهزة مختلفة، وتحسين الشيفرة.
+
+افتح بلاغًا في صفحة البلاغات، أو أرسل تعديلك مباشرة.
+
+## الرخصة
+
+الشيفرة متاحة للجميع مجانًا برخصة [MIT](LICENSE): استخدمها وعدّلها وانشرها كما تشاء، مع إبقاء نص الرخصة.
+
+قائمة الأماكن مبنية على مصادر مفتوحة تشترط ذكرها، والتفاصيل في [إشعارات المصادر](THIRD_PARTY_NOTICES.md).
+
+</div>
+
+---
+
+<a id="english"></a>
+
+## English
+
+Msajed TV is a free, open-source prayer-times display for mosque TVs. It runs on Android TV and Google TV, works fully offline, and is set up entirely with the remote. No account, no ads, no subscription.
+
+It is made for mosques in Saudi Arabia: times are calculated on the device with the Umm al-Qura method. The interface is in Arabic.
+
+### What the screen shows
+
+| Phase | Display |
+|---|---|
+| Normal | Clock, Hijri and Gregorian dates, mosque name, adhan and iqama times, sunrise, time left to the next adhan |
+| Before the adhan | Countdown with a verse or supplication |
+| Adhan | Visual notice only, since the muezzin calls live |
+| Waiting for the iqama | Countdown with rotating texts |
+| Prayer | Black screen with a dim clock |
+| After the prayer | Optional adhkar, then back to normal |
+
+Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
+
+### Features
+
+- Iqama per prayer: minutes after the adhan, or a fixed clock time
+- Separate prayer-screen duration for each prayer and for Jumuah
+- Minute corrections per prayer, and a one-day shift of a Hijri month after an announced sighting
+- 4,049 built-in Saudi places with search, plus location detection and manual coordinates
+- Five designs, date formats, text sizes and digit styles
+- Starts again by itself after a power cut, once the permission is granted
+- Hides prayer times until the device clock can be trusted
+- No `INTERNET` permission, so the app cannot send data anywhere
+
+### Status
+
+Version 0.3.0 is a trial release. Compare the times with the official Umm al-Qura calendar for your city before relying on them. The Quran, hadith and supplication texts still await a final religious review. For mosques without internet, use a device with a battery-backed clock (RTC).
+
+### Build and install
+
+Requirements: JDK 21, Android SDK Platform 37, and an Android TV device or emulator running Android 8.0 (API 26) or later.
+
+Run the tests and build a debug APK on Windows:
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+On Linux or macOS:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+To install on a TV over Wi-Fi from Windows, turn on wireless debugging on the TV, then:
+
+```powershell
+.\scripts\connect-tv.ps1 -Ip <TV address> -Port <port>
+.\scripts\install-tv.ps1
+```
+
+`install-tv.ps1` also grants the permission needed to start after a power cut. To sign release builds, copy `keystore.properties.example` to `keystore.properties` and fill in your own key.
+
+### Technology
+
+Kotlin, Jetpack Compose for TV, DataStore, and [adhan2](https://github.com/batoulapps/adhan-kotlin) for the astronomical calculation. The prayer logic in `domain/` is pure Kotlin and covered by unit tests.
+
+| Path | Contents |
+|---|---|
+| `app/src/main/java/com/msajed/tv/domain` | Prayer times, screen phases, Hijri calendar, places |
+| `app/src/main/java/com/msajed/tv/ui` | TV screens and settings |
+| `app/src/main/java/com/msajed/tv/data` | Saved settings and displayed texts |
+| `tools` | Builds the places list |
+| `scripts` | Connects to a TV and installs the app |
+
+### Contributing
+
+Issues and pull requests are welcome, especially reports of wrong times (city, date, prayer), missing places, reviews of the religious texts, and tests on other devices.
+
+### License
+
+Code: [MIT](LICENSE). The places list is built from GeoNames (CC BY 4.0), Wikidata and OpenStreetMap data; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

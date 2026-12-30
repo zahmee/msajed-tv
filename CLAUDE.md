@@ -6,6 +6,11 @@
   (mixed Arabic/English on one line breaks text direction for him).
 - Be logical and realistic; use current (2026) practices only. Ask when the picture is unclear.
 
+## Repository
+- PUBLIC on GitHub since 2026-12-30: https://github.com/zahmee/msajed-tv (branch `main`), free and open source, code under MIT.
+  Everything committed is visible to everyone: no keys, addresses, real mosque settings or private notes.
+- `README.md` is the public description (Arabic first, then English; pictures in `docs/images/`). Keep it true when features change.
+
 ## Goal
 A full-screen app for mosque TV screens. Most mosques have NO internet → must work fully offline.
 Saudi Arabia, Umm al-Qura calculation method.
