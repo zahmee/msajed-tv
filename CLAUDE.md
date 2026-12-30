@@ -51,7 +51,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.4.0, versionCode 4)
+## Implemented (v0.5.0, versionCode 5)
 - Five persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger).
   Settings > look > display style previews the actual layout. Existing saved choices are retained, with CLASSIC as the fallback.
 - Tester builds: `dist/` (git-ignored) holds the signed release APK and its Arabic instructions, `Msajed-TV-<version>.apk`.
@@ -82,6 +82,12 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   normal and iqama screens only, never in prayer. `WithAnnouncements` scales the screen above it by density, so layouts need no change
 - After-prayer adhkar (0.4.0): the full set of 8, `Content.afterPrayer(prayer)`: extra texts after Fajr and Maghrib. Each text has its own
   seconds; `Content.afterPrayerMinutes` (6) is what the setting jumps to when turned on. Still off by default
+- 0.5.0, all off by default: `ScreenPhase.DayAdhkar` (morning after Fajr, evening after Asr, once the after-prayer screen ends;
+  `Content.dayAdhkar(morning)`); `domain/Reminders.kt` puts fasting reminders (from Asr of the day before) and the Eid prayer time in
+  the bar, and never says "tomorrow" on 29 Ramadan; `Announcement.fullScreen` (`;FULL` in the saved line) and the pictures of
+  `data/SlidePictures.kt` take turns with the home screen (`ui/Slides.kt`). Pictures are copied from any folder named `Msajed`
+  (device or USB, through MediaStore; TVs have no file picker) into `filesDir/slides`; checked with a virtual USB disk on the emulator
+- Weak or disputed adhkar are left out on purpose; the list with reasons is in `docs/texts-review.md`. Don't add them without asking
 - Texts: every one compared with its source on 2026-12-30, `docs/texts-review.md` (not a scholar's approval; don't claim it is)
 - Version number and update page address: settings > system
 - Places (phase 1 of the backlog, 2026-12-30): `assets/places_sa.tsv`, 4,049 Saudi places (149 governorate seats, 94 towns,
@@ -116,7 +122,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 86 unit tests (clock trust, announcements, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
+- 95 unit tests (clock trust, announcements, reminders, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
   overlap precedence, phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, remaining-time wording)
 
@@ -143,11 +149,11 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - `MainActivity` keeps screen on, RTL, 1-second ticker
 
 ## Roadmap (next steps)
-Feature backlog: `docs/features-backlog.md`. Phase 1 (location and basics) and two items of phase 2 (announcements, after-prayer adhkar) are implemented; the rest awaits a plan.
+Feature backlog: `docs/features-backlog.md`. Phases 1 and 2 are implemented; phase 3 (operation) is next, as 0.6.0.
 It lists what can be reused from Ahmed's phone app `D:\new project\tasbih` (offline Saudi places, Hijri month
 corrections, Hisn al-Muslim texts, fonts). Our prayer times equal that app's exactly for the same coordinates
 (26 cities, 2026-2028), so the calculation needs no change.
-1. A scholar's review of the displayed texts; morning and evening adhkar
+1. A scholar's review of the displayed texts
 2. Ramadan taraweeh display, night dimming between Isha and Fajr
 3. Real banner/icon artwork
 4. Bundled Arabic font (open license) for consistent rendering

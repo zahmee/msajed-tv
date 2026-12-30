@@ -76,6 +76,7 @@ class SettingsRepositoryTest {
         assertTrue(HeaderText.entries.all { cfg.textPercent(it) == saved.textPercent(it) })
         // Settings saved before these choices existed keep the look they had.
         val old = SettingsRepository(MemoryStore(mutablePreferencesOf(booleanPreferencesKey("configured") to true))).snapshot.first().config!!
+        assertTrue(old.dayAdhkarMinutes == 0 && old.eidPrayerMinutes == 0 && !old.fastingReminders)
         assertTrue(old.hijriStyle == DateStyle.NAME && HeaderText.entries.all { old.textPercent(it) == 100 })
     }
 
@@ -84,6 +85,14 @@ class SettingsRepositoryTest {
         val ads = listOf(Announcement("الأول"), Announcement("الأيام البيض", AnnouncementDays.Hijri(7, 13, 3)), Announcement("موقوف", AnnouncementDays.Off))
         SettingsRepository(store).save(MosqueConfig(announcements = ads + Announcement(" ")))
         assertEquals(ads, SettingsRepository(store).snapshot.first().config!!.announcements)
+        val full = Announcement("شريحة", AnnouncementDays.Hijri(9, 1, 30), fullScreen = true)
+        SettingsRepository(store).save(MosqueConfig(announcements = listOf(full), dayAdhkarMinutes = 9, fastingReminders = true,
+            eidPrayerMinutes = 20, homeSeconds = 90, slideSeconds = 25))
+        with(SettingsRepository(store).snapshot.first().config!!) {
+            assertEquals(listOf(full), announcements)
+            assertEquals(listOf(9, 20, 90, 25), listOf(dayAdhkarMinutes, eidPrayerMinutes, homeSeconds, slideSeconds))
+            assertTrue(fastingReminders)
+        }
         SettingsRepository(store).save(MosqueConfig())
         assertTrue(SettingsRepository(store).snapshot.first().config!!.announcements.isEmpty())
     }

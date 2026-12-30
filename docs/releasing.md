@@ -15,8 +15,8 @@ app/build.gradle.kts
 ```
 
 ```kotlin
-versionCode = 4
-versionName = "0.4.0"
+versionCode = 5
+versionName = "0.5.0"
 ```
 
 <div dir="rtl">
@@ -28,7 +28,7 @@ versionName = "0.4.0"
 </div>
 
 ```
-docs/releases/0.4.0.md
+docs/releases/0.5.0.md
 ```
 
 <div dir="rtl">

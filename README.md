@@ -40,7 +40,7 @@
 
 ٥. **أثناء الصلاة:** شاشة سوداء فيها ساعة خافتة فقط، حتى لا تشغل المصلين.
 
-٦. **بعد الصلاة:** أذكار ما بعد الصلاة كاملة بمراجعها لمن يفعّلها، ثم العودة إلى الشاشة الرئيسية.
+٦. **بعد الصلاة:** أذكار ما بعد الصلاة كاملة بمراجعها، ثم أذكار الصباح بعد الفجر وأذكار المساء بعد العصر، لمن يفعّلها. وبعدها تعود الشاشة الرئيسية.
 
 وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا.
 
@@ -67,12 +67,20 @@
 **الإعلانات والأذكار**
 
 - شريط أسفل الشاشة لإعلانات المسجد. لكل إعلان أيامه: كل يوم، أو يوم في الأسبوع، أو تاريخ هجري يتكرر كل سنة.
+- إعلانات وصور على كامل الشاشة تتناوب مع الشاشة الرئيسية، مع بقاء الساعة والوقت المتبقي على الأذان.
 - أذكار ما بعد الصلاة كاملة، وما يخص الفجر والمغرب يظهر بعدهما فقط.
+- أذكار الصباح والمساء بمراجعها، واستُبعد منها ما ضُعّف أو اختُلف فيه.
+- تذكير بصيام الغد من عصر اليوم السابق: الاثنين والخميس، والأيام البيض، وعرفة، وعاشوراء، وستة شوال.
+- وقت صلاة العيد في الشريط قبيل العيدين.
 
 <table>
   <tr>
     <td align="center"><img src="docs/images/announcement.jpg" alt="شريط الإعلانات أسفل الشاشة" width="400"><br>شريط الإعلانات</td>
     <td align="center"><img src="docs/images/screen-adhkar.jpg" alt="شاشة أذكار ما بعد الصلاة" width="400"><br>أذكار ما بعد الصلاة</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/slide.jpg" alt="إعلان على كامل الشاشة" width="400"><br>إعلان على كامل الشاشة</td>
+    <td align="center"><img src="docs/images/screen-morning.jpg" alt="شاشة أذكار الصباح" width="400"><br>أذكار الصباح</td>
   </tr>
 </table>
 
@@ -140,6 +148,7 @@
 - لا يطلب التطبيق صلاحية الإنترنت أصلًا، فلا يستطيع إرسال أي بيانات.
 - لا حسابات ولا إعلانات ولا تتبع، والإعدادات محفوظة على الجهاز وحده.
 - صلاحية الموقع اختيارية وتقريبية، وتُستخدم فقط عند الضغط على زر تحديد الموقع.
+- صلاحية الصور اختيارية، وتُطلب فقط عند إحضار صور المسجد. ينسخ التطبيق صور مجلد واحد باسم محدد، ولا ينسخ غيرها.
 
 ## المساهمة
 
@@ -183,7 +192,7 @@ It is made for mosques in Saudi Arabia: times are calculated on the device with 
 | Adhan | Visual notice only, since the muezzin calls live |
 | Waiting for the iqama | Countdown with rotating texts |
 | Prayer | Black screen with a dim clock |
-| After the prayer | Optional full set of adhkar with references, then back to normal |
+| After the prayer | Optional full set of adhkar with references, morning adhkar after Fajr and evening adhkar after Asr, then back to normal |
 
 Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 
@@ -193,7 +202,9 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 - Separate prayer-screen duration for each prayer and for Jumuah
 - Minute corrections per prayer, and a one-day shift of a Hijri month after an announced sighting
 - 4,049 built-in Saudi places with search, plus location detection and manual coordinates
-- Announcements bar: up to ten messages, each shown daily, on one weekday, or on a Hijri date every year
+- Up to ten messages, in a bar or full screen, each shown daily, on one weekday, or on a Hijri date every year
+- Up to 30 pictures, brought from a folder named `Msajed` on a USB drive or the device, taking turns with the home screen
+- Optional reminders of recommended fasts and of the Eid prayer time
 - Five designs, date formats, text sizes and digit styles
 - Starts again by itself after a power cut, once the permission is granted
 - Hides prayer times until the device clock can be trusted

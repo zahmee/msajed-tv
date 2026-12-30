@@ -33,22 +33,30 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import com.msajed.tv.domain.DayTimes
+import com.msajed.tv.domain.FastingDay
 import com.msajed.tv.domain.MosqueConfig
+import com.msajed.tv.domain.Reminder
+import com.msajed.tv.domain.Reminders
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 private val BAR_HEIGHT = 50.dp
 private const val SCROLL_DP_PER_SECOND = 70
 
 /**
- * [content] above a bar with the announcements of [date]. The screens are laid out for the full
+ * [content] above a bar with the messages and reminders of the day. The screens are laid out for the full
  * height, so they are scaled down a little to make room instead of being squeezed.
  */
 @Composable
-internal fun WithAnnouncements(date: LocalDate, cfg: MosqueConfig, content: @Composable () -> Unit) {
-    val messages = remember(date, cfg) {
-        cfg.announcements.filter { it.isShownOn(date, cfg.hijri) }.map { it.text }
+internal fun WithAnnouncements(
+    now: ZonedDateTime, today: DayTimes, cfg: MosqueConfig, f: Formatters, content: @Composable () -> Unit,
+) {
+    val messages = remember(now.truncatedTo(ChronoUnit.MINUTES), today, cfg) {
+        Reminders.at(now, today, cfg).map { it.text(f) } +
+            cfg.announcements.filter { !it.fullScreen && it.isShownOn(today.date, cfg.hijri) }.map { it.text }
     }
     if (messages.isEmpty()) return content()
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -62,6 +70,20 @@ internal fun WithAnnouncements(date: LocalDate, cfg: MosqueConfig, content: @Com
             }
             AnnouncementBar(messages)
         }
+    }
+}
+
+private fun Reminder.text(f: Formatters): String = when (this) {
+    is Reminder.EidPrayer -> "صلاة عيد ${if (adha) "الأضحى" else "الفطر"} " +
+        when (daysLeft) { 0 -> "اليوم "; 1 -> "غداً "; else -> "" } + "الساعة ${f.timeOfDay(at.toLocalTime())}"
+    is Reminder.Fasting -> when (day) {
+        FastingDay.ARAFAH -> "غداً يوم عرفة، وصيامه لغير الحاج يكفّر السنة الماضية والباقية (رواه مسلم ١١٦٢)"
+        FastingDay.ASHURA -> "غداً يوم عاشوراء، وصيامه يكفّر السنة الماضية (رواه مسلم ١١٦٢)"
+        FastingDay.TASUA -> "غداً التاسع من محرم، ويُستحب صيامه مع عاشوراء بعده (رواه مسلم ١١٣٤)"
+        FastingDay.SIX_OF_SHAWWAL -> "من صام رمضان ثم أتبعه ستاً من شوال كان كصيام الدهر (رواه مسلم ١١٦٤)"
+        FastingDay.WHITE_DAYS -> "غداً أول الأيام البيض، وهي ١٣ و١٤ و١٥ من الشهر، ويُستحب صيامها (رواه الترمذي ٧٦١)"
+        FastingDay.MONDAY, FastingDay.THURSDAY ->
+            "غداً ${if (day == FastingDay.MONDAY) "الاثنين" else "الخميس"}، وكان النبي صلى الله عليه وسلم يتحرّى صوم الاثنين والخميس (رواه الترمذي ٧٤٥)"
     }
 }
 

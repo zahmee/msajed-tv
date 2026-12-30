@@ -17,6 +17,15 @@ class ContentTest {
         assertEquals(common.size + 1, Content.afterPrayer(Prayer.MAGHRIB).size)
     }
 
+    @Test fun morningAndEveningTextsNameTheirSource() {
+        val (morning, evening) = listOf(true, false).map { Content.dayAdhkar(it) }
+        assertTrue((morning + evening).all { it.source.isNotBlank() && it.text.isNotBlank() })
+        assertTrue(morning.none { "أَمْسَى الْمُلْكُ" in it.text } && evening.none { "أَصْبَحَ الْمُلْكُ" in it.text })
+        assertEquals(morning.size, morning.toSet().size)
+        assertTrue(listOf(morning, evening).all { list -> list.sumOf { it.seconds } <= Content.dayAdhkarMinutes * 60 })
+        assertTrue(Content.dayAdhkarMinutes in 7..11)
+    }
+
     @Test fun suggestedMinutesShowEveryText() {
         Prayer.entries.forEach { p ->
             assertTrue(Content.afterPrayer(p).sumOf { it.seconds } <= Content.afterPrayerMinutes * 60)

@@ -170,4 +170,19 @@ class PhaseEngineTest {
         val adj = PrayerCalculator.compute(monday, cfg.copy(adjustments = mapOf(Prayer.FAJR to 2)))
         assertEquals(2L, Duration.between(base.fajr, adj.fajr).toMinutes())
     }
+
+    @Test fun morningAndEveningAdhkarFollowFajrAndAsrOnly() {
+        val c = cfg.copy(postPrayerAdhkarMinutes = 5, dayAdhkarMinutes = 9)
+        // Fajr 5:00, iqama 5:25, prayer until 5:45, its adhkar until 5:50.
+        assertTrue(phase(monday, 5, 49, c) is ScreenPhase.AfterPrayer)
+        assertEquals(true, (phase(monday, 5, 50, c) as ScreenPhase.DayAdhkar).morning)
+        assertTrue(phase(monday, 5, 58, c) is ScreenPhase.DayAdhkar)
+        assertTrue(phase(monday, 5, 59, c) is ScreenPhase.Normal)
+        // Asr 15:10, iqama 15:30, prayer until 15:50, its adhkar until 15:55.
+        assertEquals(false, (phase(monday, 15, 55, c) as ScreenPhase.DayAdhkar).morning)
+        assertTrue(phase(monday, 12, 46, c) is ScreenPhase.Normal)
+        assertTrue(phase(monday, 5, 50) is ScreenPhase.Normal)
+        // However long, they never cover the next adhan.
+        assertTrue(phase(monday, 17, 36, c.copy(dayAdhkarMinutes = 200)) is ScreenPhase.PreAdhan)
+    }
 }

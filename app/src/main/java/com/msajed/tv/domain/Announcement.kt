@@ -16,8 +16,10 @@ sealed interface AnnouncementDays {
     data object Off : AnnouncementDays
 }
 
-/** One message of the bar at the bottom of the display. */
-data class Announcement(val text: String, val days: AnnouncementDays = AnnouncementDays.Daily) {
+/** One message, in the bar at the bottom of the display or, [fullScreen], taking turns with the home screen. */
+data class Announcement(
+    val text: String, val days: AnnouncementDays = AnnouncementDays.Daily, val fullScreen: Boolean = false,
+) {
 
     fun isShownOn(date: LocalDate, calendar: HijriCalendar): Boolean = when (days) {
         AnnouncementDays.Daily -> true
@@ -36,17 +38,20 @@ data class Announcement(val text: String, val days: AnnouncementDays = Announcem
         AnnouncementDays.Off -> "OFF"
         is AnnouncementDays.Weekly -> "WEEKLY:${days.day.name}"
         is AnnouncementDays.Hijri -> "HIJRI:${days.month}:${days.day}:${days.length}"
-    } + "|" + text.replace(lineBreaks, " ")
+    } + (if (fullScreen) FULL else "") + "|" + text.replace(lineBreaks, " ")
 
     companion object {
         const val MAX_COUNT = 10
         const val MAX_LENGTH = 150
+        const val MAX_FULL_LENGTH = 400
+        private const val FULL = ";FULL"
         private val lineBreaks = Regex("[\\r\\n]+")
 
         fun decode(line: String): Announcement? {
             val text = line.substringAfter('|', "").trim()
             if (text.isEmpty()) return null
-            val parts = line.substringBefore('|').split(':')
+            val head = line.substringBefore('|')
+            val parts = head.removeSuffix(FULL).split(':')
             val days = when (parts[0]) {
                 "DAILY" -> AnnouncementDays.Daily
                 "WEEKLY" -> DayOfWeek.entries.firstOrNull { it.name == parts.getOrNull(1) }?.let { AnnouncementDays.Weekly(it) }
@@ -57,7 +62,7 @@ data class Announcement(val text: String, val days: AnnouncementDays = Announcem
                 else -> null
             }
             // A schedule this version cannot read must not put a message up on the wrong day.
-            return Announcement(text, days ?: AnnouncementDays.Off)
+            return Announcement(text, days ?: AnnouncementDays.Off, head.endsWith(FULL))
         }
     }
 }

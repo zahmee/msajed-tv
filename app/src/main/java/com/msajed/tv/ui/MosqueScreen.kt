@@ -35,6 +35,7 @@ import com.msajed.tv.domain.DayTimes
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.ScreenPhase
 import kotlinx.coroutines.delay
+import java.io.File
 import java.time.Duration
 import java.time.ZonedDateTime
 
@@ -46,6 +47,7 @@ fun MosqueScreen(
     cfg: MosqueConfig,
     f: Formatters,
     zoneWarning: Boolean = false,
+    pictures: List<File> = emptyList(),
 ) {
     DisplayTheme(cfg.displayStyle) {
     Box(Modifier.fillMaxSize().background(Bg)) {
@@ -55,7 +57,7 @@ fun MosqueScreen(
             label = "phase",
         ) { phase ->
             when (phase) {
-                is ScreenPhase.Normal -> HomeLayout(now, today, phase, cfg, f, zoneWarning)
+                is ScreenPhase.Normal -> HomeLayout(now, today, phase, cfg, f, zoneWarning, pictures)
                 is ScreenPhase.PreAdhan -> MessageLayout(
                     now, f,
                     title = "اقترب أذان صلاة ${today.nameOf(phase.prayer)}",
@@ -63,7 +65,7 @@ fun MosqueScreen(
                     items = Content.preAdhan,
                 )
                 is ScreenPhase.Adhan -> AdhanLayout(today.nameOf(phase.prayer))
-                is ScreenPhase.IqamaCountdown -> WithAnnouncements(now.toLocalDate(), cfg) {
+                is ScreenPhase.IqamaCountdown -> WithAnnouncements(now, today, cfg, f) {
                     MessageLayout(
                         now, f,
                         title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
@@ -78,6 +80,12 @@ fun MosqueScreen(
                     title = "أذكار بعد الصلاة",
                     countdown = null,
                     items = Content.afterPrayer(phase.prayer),
+                )
+                is ScreenPhase.DayAdhkar -> MessageLayout(
+                    now, f,
+                    title = if (phase.morning) "أذكار الصباح" else "أذكار المساء",
+                    countdown = null,
+                    items = remember(phase.morning) { Content.dayAdhkar(phase.morning) },
                 )
             }
         }

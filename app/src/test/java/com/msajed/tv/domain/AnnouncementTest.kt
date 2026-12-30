@@ -52,6 +52,8 @@ class AnnouncementTest {
             Announcement("الجمعة", AnnouncementDays.Weekly(DayOfWeek.FRIDAY)),
             Announcement("الأيام البيض", AnnouncementDays.Hijri(7, 13, 3)),
             Announcement("لاحقاً", AnnouncementDays.Off),
+            Announcement("كامل الشاشة", fullScreen = true),
+            Announcement("كامل;FULL|الشاشة", AnnouncementDays.Hijri(7, 13, 3), fullScreen = true),
         )) assertEquals(ad, Announcement.decode(ad.encode()))
         assertEquals("سطر آخر", Announcement.decode(Announcement("سطر\nآخر").encode())!!.text)
     }

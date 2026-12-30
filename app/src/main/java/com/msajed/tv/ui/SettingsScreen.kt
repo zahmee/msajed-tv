@@ -344,8 +344,25 @@ fun SettingsScreen(
                                     // Turned on, it starts long enough for every text to appear.
                                     onInc = { c = c.copy(postPrayerAdhkarMinutes = if (c.postPrayerAdhkarMinutes == 0) Content.afterPrayerMinutes
                                         else (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
+                                Hint("أذكار الصباح بعد صلاة الفجر، والمساء بعد صلاة العصر، وتحتاج كاملة ${f.minutes(Content.dayAdhkarMinutes)}")
+                                StepperRow("أذكار الصباح والمساء",
+                                    if (c.dayAdhkarMinutes == 0) "إيقاف" else f.minutes(c.dayAdhkarMinutes),
+                                    onDec = { c = c.copy(dayAdhkarMinutes = (c.dayAdhkarMinutes - 1).coerceIn(0, 60)) },
+                                    onInc = { c = c.copy(dayAdhkarMinutes = if (c.dayAdhkarMinutes == 0) Content.dayAdhkarMinutes
+                                        else (c.dayAdhkarMinutes + 1).coerceIn(0, 60)) })
                             }
-                            SettingsTab.ADS -> AnnouncementSettings(c.announcements, today, c.hijri, f) { c = c.copy(announcements = it) }
+                            SettingsTab.ADS -> {
+                                AnnouncementSettings(c.announcements, today, c.hijri, f) { c = c.copy(announcements = it) }
+                                Hint("تذكير تلقائي في الشريط: الصيام من عصر اليوم السابق، والعيد من آخر رمضان ومن يوم عرفة")
+                                StepperRow("تذكير بصيام الغد", if (c.fastingReminders) "يظهر" else "إيقاف",
+                                    onDec = { c = c.copy(fastingReminders = !c.fastingReminders) },
+                                    onInc = { c = c.copy(fastingReminders = !c.fastingReminders) })
+                                StepperRow("صلاة العيد في هذا المسجد",
+                                    if (c.eidPrayerMinutes == 0) "إيقاف" else "بعد الشروق بـ ${f.minutes(c.eidPrayerMinutes, "دقيقتين")}",
+                                    onDec = { c = c.copy(eidPrayerMinutes = if (c.eidPrayerMinutes <= 5) 0 else c.eidPrayerMinutes - 1) },
+                                    onInc = { c = c.copy(eidPrayerMinutes = if (c.eidPrayerMinutes == 0) 15 else (c.eidPrayerMinutes + 1).coerceAtMost(90)) })
+                                SlideSettings(c, f) { c = it }
+                            }
                             SettingsTab.LOOK -> {
                                 StepperRow("تصميم الواجهة", c.displayStyle.arabic,
                                     onDec = { c = c.copy(displayStyle = c.displayStyle.step(-1)) },

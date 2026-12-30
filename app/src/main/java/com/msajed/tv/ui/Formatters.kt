@@ -50,6 +50,12 @@ class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = Hi
     /** [two]: the dual, "دقيقتين" after a preposition. */
     fun minutes(n: Int, two: String = "دقيقتان"): String = counted(n, "دقيقة", two, "دقائق", "دقيقة")
 
+    /** Whole minutes in words, the rest in seconds. */
+    fun seconds(n: Int): String = listOfNotNull(
+        (n / 60).takeIf { it > 0 }?.let { minutes(it) },
+        (n % 60).takeIf { it > 0 }?.let { counted(it, "ثانية", "ثانيتان", "ثوانٍ", "ثانية") },
+    ).joinToString(" و")
+
     fun days(n: Int): String = counted(n, "يوم واحد", "يومان", "أيام", "يوماً")
 
     fun countdown(d: Duration): String {
@@ -75,7 +81,7 @@ class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = Hi
     }
 
     /** Arabic counted noun: 1 and 2 take no number, 3–10 plural, 11+ singular. */
-    private fun counted(n: Int, one: String, two: String, few: String, many: String) = when (n) {
+    fun counted(n: Int, one: String, two: String, few: String, many: String) = when (n) {
         1 -> one
         2 -> two
         in 3..10 -> "${number(n)} $few"

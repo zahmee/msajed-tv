@@ -98,6 +98,8 @@ data class MosqueConfig(
     val jumuahPrayerMinutes: Int = DEFAULT_PRAYER_MINUTES,
     /** Post-prayer adhkar screen after the prayer screen ends. 0 = off. */
     val postPrayerAdhkarMinutes: Int = 0,
+    /** Morning adhkar after Fajr and evening adhkar after Asr, once the screens above end. 0 = off. */
+    val dayAdhkarMinutes: Int = 0,
     /** Extra minutes added to Isha during Ramadan (Umm al-Qura: 90 → 120). */
     val ramadanIshaExtraMinutes: Int = 30,
     /** Manual per-prayer corrections in minutes (to match the official calendar exactly). */
@@ -112,8 +114,15 @@ data class MosqueConfig(
     val gregorianStyle: DateStyle = DateStyle.NAME,
     /** Size of each header text in percent of the design's own; 100 when absent. */
     val textPercents: Map<HeaderText, Int> = emptyMap(),
-    /** Messages of the bar at the bottom, in the order they take turns. */
+    /** Messages of the mosque, in the order they take turns. */
     val announcements: List<Announcement> = emptyList(),
+    /** The bar reminds of a recommended fast the evening before. */
+    val fastingReminders: Boolean = false,
+    /** Eid prayer, in minutes after sunrise; the bar shows its time. 0 = off. */
+    val eidPrayerMinutes: Int = 0,
+    /** How long the home screen stays before the next full-screen message or picture, and how long that one does. */
+    val homeSeconds: Int = 60,
+    val slideSeconds: Int = 15,
 ) {
     val hijri: HijriCalendar get() = HijriCalendar(hijriOffsetDays, monthCorrections)
 

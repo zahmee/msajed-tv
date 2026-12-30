@@ -86,6 +86,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             p[PRE_ADHAN] = c.preAdhanMinutes
             p[JUMUAH_PRAYER] = c.jumuahPrayerMinutes
             p[ADHKAR] = c.postPrayerAdhkarMinutes
+            p[DAY_ADHKAR] = c.dayAdhkarMinutes
+            p[FASTING] = c.fastingReminders
+            p[EID_PRAYER] = c.eidPrayerMinutes
+            p[HOME_SECONDS] = c.homeSeconds
+            p[SLIDE_SECONDS] = c.slideSeconds
             p[HIJRI_OFFSET] = c.hijriOffsetDays
             p[MONTH_CORRECTIONS] = c.monthCorrections.filterValues { it != 0 }
                 .entries.joinToString(",") { "${it.key.key}:${it.value}" }
@@ -117,6 +122,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             prayerMinutes = Prayer.entries.associateWith { this[prayerKey(it)] ?: onePrayer },
             jumuahPrayerMinutes = this[JUMUAH_PRAYER] ?: onePrayer,
             postPrayerAdhkarMinutes = this[ADHKAR] ?: d.postPrayerAdhkarMinutes,
+            dayAdhkarMinutes = this[DAY_ADHKAR] ?: d.dayAdhkarMinutes,
+            fastingReminders = this[FASTING] ?: d.fastingReminders,
+            eidPrayerMinutes = this[EID_PRAYER] ?: d.eidPrayerMinutes,
+            homeSeconds = this[HOME_SECONDS] ?: d.homeSeconds,
+            slideSeconds = this[SLIDE_SECONDS] ?: d.slideSeconds,
             hijriOffsetDays = this[HIJRI_OFFSET] ?: d.hijriOffsetDays,
             monthCorrections = this[MONTH_CORRECTIONS].orEmpty().split(',').mapNotNull { entry ->
                 val month = HijriMonth.fromKey(entry.substringBefore(':')) ?: return@mapNotNull null
@@ -147,6 +157,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val JUMUAH_PRAYER = intPreferencesKey("in_prayer_JUMUAH")
         val MONTH_CORRECTIONS = stringPreferencesKey("hijri_month_corrections")
         val ADHKAR = intPreferencesKey("post_prayer_adhkar_minutes")
+        val DAY_ADHKAR = intPreferencesKey("day_adhkar_minutes")
+        val FASTING = booleanPreferencesKey("fasting_reminders")
+        val EID_PRAYER = intPreferencesKey("eid_prayer_minutes")
+        val HOME_SECONDS = intPreferencesKey("home_seconds")
+        val SLIDE_SECONDS = intPreferencesKey("slide_seconds")
         val HIJRI_OFFSET = intPreferencesKey("hijri_offset_days")
         val ARABIC_DIGITS = booleanPreferencesKey("arabic_digits")
         val DISPLAY_STYLE = stringPreferencesKey("display_style")

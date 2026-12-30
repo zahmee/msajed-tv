@@ -26,6 +26,9 @@ sealed interface ScreenPhase {
 
     /** Optional post-prayer adhkar. */
     data class AfterPrayer(val prayer: Prayer, val endsAt: ZonedDateTime) : ScreenPhase
+
+    /** Optional morning adhkar (after Fajr) or evening adhkar (after Asr). */
+    data class DayAdhkar(val morning: Boolean, val endsAt: ZonedDateTime) : ScreenPhase
 }
 
 object PhaseEngine {
@@ -64,6 +67,10 @@ object PhaseEngine {
             }
             if (now.inRange(iqama, prayerEnd)) return ScreenPhase.InPrayer(p, prayerEnd)
             if (now.inRange(prayerEnd, adhkarEnd)) return ScreenPhase.AfterPrayer(p, adhkarEnd)
+            if (p == Prayer.FAJR || p == Prayer.ASR) {
+                val dayAdhkarEnd = adhkarEnd.plusMinutes(cfg.dayAdhkarMinutes.toLong())
+                if (now.inRange(adhkarEnd, dayAdhkarEnd)) return ScreenPhase.DayAdhkar(p == Prayer.FAJR, dayAdhkarEnd)
+            }
         }
         val next = Prayer.entries.firstOrNull { today.adhanOf(it).isAfter(now) }
         return if (next != null) {

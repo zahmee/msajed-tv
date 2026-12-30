@@ -37,10 +37,10 @@ internal fun AnnouncementSettings(
     val addRow = remember { FocusRequester() }
     LaunchedEffect(deletions) { if (deletions > 0) addRow.requestFocus() } // the focused row is gone
 
-    Hint("تظهر أسفل الشاشة الرئيسية وأثناء انتظار الإقامة، وتتناوب إذا كانت أكثر من واحد")
+    Hint("في شريط أسفل الشاشة الرئيسية وشاشة الإقامة، أو على كامل الشاشة بالتناوب مع الرئيسية")
     list.forEachIndexed { i, ad ->
         fun update(changed: Announcement) = onChange(list.toMutableList().also { it[i] = changed })
-        ActionRow(ad.text.ifBlank { "إعلان بلا نص" }, daysText(ad.days, f), longLabel = true) {
+        ActionRow(ad.text.ifBlank { "إعلان بلا نص" }, daysText(ad.days, f) + if (ad.fullScreen) "، كامل الشاشة" else "", longLabel = true) {
             open = if (open == i) null else i
         }
         if (open == i) {
@@ -48,8 +48,10 @@ internal fun AnnouncementSettings(
                 Modifier.fillMaxWidth().border(2.dp, Gold.copy(alpha = .5f), rowShape).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                EditRow("النص", ad.text, { update(ad.copy(text = it.take(Announcement.MAX_LENGTH))) },
+                EditRow("النص", ad.text, { update(ad.copy(text = it.take(if (ad.fullScreen) Announcement.MAX_FULL_LENGTH else Announcement.MAX_LENGTH))) },
                     placeholder = "اكتب الإعلان", editAtOnce = ad.text.isEmpty())
+                StepperRow("المكان", if (ad.fullScreen) "كامل الشاشة" else "الشريط السفلي",
+                    onDec = { update(ad.copy(fullScreen = !ad.fullScreen)) }, onInc = { update(ad.copy(fullScreen = !ad.fullScreen)) })
                 AnnouncementDaysRows(ad.days, today, hijri, f) { update(ad.copy(days = it)) }
                 ActionRow("حذف الإعلان", "اضغط موافق") {
                     open = null

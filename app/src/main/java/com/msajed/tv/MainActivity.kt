@@ -41,6 +41,7 @@ import androidx.tv.material3.MaterialTheme
 import com.msajed.tv.data.SettingsRepository
 import com.msajed.tv.data.SettingsSnapshot
 import com.msajed.tv.data.DeviceClock
+import com.msajed.tv.data.SlidePictures
 import com.msajed.tv.domain.ClockAnchor
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.PhaseEngine
@@ -246,7 +247,8 @@ private fun Display(
             val today = remember(date, cfg) { PrayerCalculator.compute(date, cfg) }
             val tomorrowFajr = remember(date, cfg) { PrayerCalculator.compute(date.plusDays(1), cfg).fajr }
             val phase = PhaseEngine.phaseAt(now, today, tomorrowFajr, cfg)
-            MosqueScreen(now, today, phase, cfg, f, zoneWarning = !zoneOk)
+            val pictures = remember { SlidePictures.list(context) } // read again after every visit to the settings
+            MosqueScreen(now, today, phase, cfg, f, zoneWarning = !zoneOk, pictures = pictures)
         }
     }
 }

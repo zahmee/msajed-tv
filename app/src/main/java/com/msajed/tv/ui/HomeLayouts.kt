@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.msajed.tv.domain.*
+import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -28,9 +29,10 @@ private val dayColumns = listOf(Prayer.FAJR, null, Prayer.DHUHR, Prayer.ASR, Pra
 @Composable
 internal fun HomeLayout(
     now: ZonedDateTime, today: DayTimes, phase: ScreenPhase.Normal,
-    cfg: MosqueConfig, f: Formatters, zoneWarning: Boolean,
+    cfg: MosqueConfig, f: Formatters, zoneWarning: Boolean, pictures: List<File> = emptyList(),
 ) {
-    WithAnnouncements(now.toLocalDate(), cfg) {
+    WithAnnouncements(now, today, cfg, f) {
+    WithSlides(now, today, phase, cfg, f, pictures) {
     Box(Modifier.fillMaxSize().homeBackdrop(cfg.displayStyle, Bg, Gold)) {
         when (cfg.displayStyle) {
             DisplayStyle.NIGHT -> NightLayout(now, today, phase, cfg, f, zoneWarning)
@@ -102,6 +104,7 @@ internal fun HomeLayout(
         }
     }
     }
+    }
 }
 
 @Composable
@@ -169,7 +172,8 @@ private fun LedgerLine(title: String, time: String, iqama: String, color: Color,
 
 /** The actual layout with the settings being edited, at a sample time. */
 @Composable
-internal fun StylePreview(cfg: MosqueConfig, modifier: Modifier) {
+internal fun StylePreview(config: MosqueConfig, modifier: Modifier) {
+    val cfg = remember(config) { config.copy(announcements = config.announcements.filter { !it.fullScreen }) }
     val day = remember(cfg) { PrayerCalculator.compute(LocalDate.of(2026, 11, 2), cfg) }
     val now = day.date.atTime(10, 30).atZone(cfg.zoneId)
     val f = remember(cfg) { Formatters(cfg.useArabicDigits, cfg.hijri) }
