@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.msajed.tv.domain.Announcement
 import com.msajed.tv.domain.DateStyle
 import com.msajed.tv.domain.HeaderText
 import com.msajed.tv.domain.HijriMonth
@@ -93,6 +94,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             p[HIJRI_STYLE] = c.hijriStyle.name
             p[GREGORIAN_STYLE] = c.gregorianStyle.name
             HeaderText.entries.forEach { p[sizeKey(it)] = c.textPercent(it) }
+            p[ANNOUNCEMENTS] = c.announcements.filter { it.text.isNotBlank() }.joinToString("\n") { it.encode() }
         }
     }
 
@@ -126,6 +128,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             hijriStyle = dateStyle(HIJRI_STYLE),
             gregorianStyle = dateStyle(GREGORIAN_STYLE),
             textPercents = HeaderText.entries.associateWith { this[sizeKey(it)] ?: 100 },
+            announcements = this[ANNOUNCEMENTS].orEmpty().lines().mapNotNull(Announcement::decode),
         )
     }
 
@@ -149,6 +152,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val DISPLAY_STYLE = stringPreferencesKey("display_style")
         val HIJRI_STYLE = stringPreferencesKey("date_style_hijri")
         val GREGORIAN_STYLE = stringPreferencesKey("date_style_gregorian")
+        val ANNOUNCEMENTS = stringPreferencesKey("announcements")
         val CLOCK_WALL = longPreferencesKey("clock_wall")
         val CLOCK_ELAPSED = longPreferencesKey("clock_elapsed")
         val CLOCK_BOOT = intPreferencesKey("clock_boot")

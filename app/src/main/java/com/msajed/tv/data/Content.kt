@@ -1,11 +1,14 @@
 package com.msajed.tv.data
 
-/**
- * Rotating texts. TODO: move to a local DB synced from the backend.
- * IMPORTANT: every Quran verse / hadith must be reviewed against a verified source before release.
- */
-data class ContentItem(val text: String, val source: String)
+import com.msajed.tv.domain.Prayer
 
+/** [note] says how often or when it is said; [seconds] is how long it stays before the next text. */
+data class ContentItem(val text: String, val source: String, val note: String = "", val seconds: Int = 15)
+
+/**
+ * Texts shown to worshippers. Each one was compared with its source; `docs/texts-review.md` has the
+ * links. Do not add or change a verse or hadith without checking it the same way and updating that file.
+ */
 object Content {
 
     val preAdhan = listOf(
@@ -17,26 +20,79 @@ object Content {
             "حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَىٰ وَقُومُوا لِلَّهِ قَانِتِينَ",
             "سورة البقرة ٢٣٨",
         ),
-        ContentItem("اللهم افتح لي أبواب رحمتك", "دعاء دخول المسجد — رواه مسلم"),
+        ContentItem("اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ", "دعاء دخول المسجد — رواه مسلم ٧١٣"),
     )
 
     val betweenAdhanAndIqama = listOf(
-        ContentItem("الدعاء لا يُرد بين الأذان والإقامة", "رواه أبو داود والترمذي"),
+        ContentItem("الدُّعَاءُ لَا يُرَدُّ بَيْنَ الْأَذَانِ وَالْإِقَامَةِ", "رواه الترمذي ٢١٢ وأبو داود ٥٢١"),
         ContentItem("فضلاً أغلق جوالك قبل الدخول في الصلاة", ""),
-        ContentItem("استووا واعتدلوا وسدوا الفُرَج", ""),
+        ContentItem("سَوُّوا صُفُوفَكُمْ، فَإِنَّ تَسْوِيَةَ الصُّفُوفِ مِنْ إِقَامَةِ الصَّلَاةِ", "رواه البخاري ٧٢٣"),
     )
 
-    val afterPrayer = listOf(
+    private const val TAHLIL =
+        "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ"
+    private const val BASMALAH = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+
+    private val afterEveryPrayer = listOf(
         ContentItem(
-            "أستغفر الله، أستغفر الله، أستغفر الله\nاللهم أنت السلام ومنك السلام تباركت يا ذا الجلال والإكرام",
-            "رواه مسلم",
+            "أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ، أَسْتَغْفِرُ اللَّهَ\n" +
+                "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+            "رواه مسلم ٥٩١ و٥٩٢", seconds = 20,
         ),
         ContentItem(
-            "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",
-            "متفق عليه",
+            "$TAHLIL، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ",
+            "رواه البخاري ٨٤٤ ومسلم ٥٩٣", seconds = 25,
         ),
-        ContentItem("سبحان الله ٣٣ — الحمد لله ٣٣ — الله أكبر ٣٣", "رواه مسلم"),
+        ContentItem(
+            "$TAHLIL، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ، لَا إِلَهَ إِلَّا اللَّهُ، وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، " +
+                "لَهُ النِّعْمَةُ وَلَهُ الْفَضْلُ وَلَهُ الثَّنَاءُ الْحَسَنُ، لَا إِلَهَ إِلَّا اللَّهُ مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ",
+            "رواه مسلم ٥٩٤", seconds = 30,
+        ),
+        ContentItem(
+            "سُبْحَانَ اللَّهِ\nالْحَمْدُ لِلَّهِ\nاللَّهُ أَكْبَرُ",
+            "رواه مسلم ٥٩٧", note = "كل واحدة ٣٣ مرة", seconds = 80,
+        ),
+        ContentItem(TAHLIL, "رواه مسلم ٥٩٧", note = "مرة واحدة، تمام المائة"),
+        ContentItem(
+            "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ " +
+                "مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ " +
+                "وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+            "آية الكرسي، البقرة ٢٥٥ — رواه النسائي في السنن الكبرى ٩٩٢٨", seconds = 40,
+        ),
+        ContentItem(
+            "$BASMALAH\nقُلْ هُوَ اللَّهُ أَحَدٌ\nاللَّهُ الصَّمَدُ\nلَمْ يَلِدْ وَلَمْ يُولَدْ\nوَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ",
+            "سورة الإخلاص — قراءة المعوذات بعد الصلاة رواها أبو داود ١٥٢٣",
+        ),
+        ContentItem(
+            "$BASMALAH\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ\nمِن شَرِّ مَا خَلَقَ\nوَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ\n" +
+                "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ\nوَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+            "سورة الفلق — قراءة المعوذات بعد الصلاة رواها أبو داود ١٥٢٣", seconds = 20,
+        ),
+        ContentItem(
+            "$BASMALAH\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ\nمَلِكِ النَّاسِ\nإِلَٰهِ النَّاسِ\nمِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ\n" +
+                "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ\nمِنَ الْجِنَّةِ وَالنَّاسِ",
+            "سورة الناس — قراءة المعوذات بعد الصلاة رواها أبو داود ١٥٢٣", seconds = 20,
+        ),
     )
+
+    /** Said ten times after Fajr and Maghrib only. */
+    private fun tenTimes(source: String) = ContentItem(
+        "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+        source, note = "عشر مرات", seconds = 60,
+    )
+
+    private val afterFajr = ContentItem(
+        "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا", "رواه ابن ماجه ٩٢٥",
+    )
+
+    fun afterPrayer(p: Prayer): List<ContentItem> = when (p) {
+        Prayer.FAJR -> afterEveryPrayer + tenTimes("رواه الترمذي ٣٤٧٤") + afterFajr
+        Prayer.MAGHRIB -> afterEveryPrayer + tenTimes("رواه الترمذي ٣٥٣٤")
+        else -> afterEveryPrayer
+    }
+
+    /** Minutes that let every text of the longest set appear once. */
+    val afterPrayerMinutes: Int = Prayer.entries.maxOf { p -> (afterPrayer(p).sumOf { it.seconds } + 59) / 60 }
 
     val khutbah = ContentItem("الإنصات للخطبة", "إذا قلت لصاحبك يوم الجمعة أنصت والإمام يخطب فقد لغوت — متفق عليه")
 }

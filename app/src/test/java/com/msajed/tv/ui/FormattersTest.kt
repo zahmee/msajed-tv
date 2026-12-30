@@ -50,4 +50,11 @@ class FormattersTest {
 
     @Test fun arabicDigits() =
         assertEquals("٢٥ دقيقة", Formatters(arabicDigits = true).remaining(Duration.ofMinutes(25)))
+
+    @Test fun countedMinutesAndDays() {
+        val f = Formatters(arabicDigits = true)
+        assertEquals(listOf("٠ دقيقة", "دقيقة", "دقيقتان", "٥ دقائق", "١٠ دقائق", "٢٠ دقيقة"), listOf(0, 1, 2, 5, 10, 20).map { f.minutes(it) })
+        assertEquals("دقيقتين", f.minutes(2, "دقيقتين"))
+        assertEquals(listOf("يوم واحد", "يومان", "٣ أيام", "٣٠ يوماً"), listOf(1, 2, 3, 30).map { f.days(it) })
+    }
 }

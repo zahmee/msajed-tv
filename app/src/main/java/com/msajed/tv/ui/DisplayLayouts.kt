@@ -54,15 +54,18 @@ internal fun NightLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase
     Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         DisplayHeader(now, cfg, f, zoneWarning)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            Column(Modifier.weight(1.1f).fillMaxHeight().background(CardBg, RoundedCornerShape(24.dp)).padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("الوقت الآن", color = Gold, fontSize = 20.sp)
-                BigClock(now, f, 100)
-                Spacer(Modifier.height(8.dp))
-                Text("متبقي على أذان ${nextName(today, phase)}", color = Soft, fontSize = 23.sp)
-                Text(f.remaining(Duration.between(now, phase.nextAdhan)), color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("الشروق  ${f.time(today.sunrise)}", color = Soft.copy(alpha = .65f), fontSize = 18.sp)
+            BoxWithConstraints(Modifier.weight(1.1f).fillMaxHeight().background(CardBg, RoundedCornerShape(24.dp)).padding(20.dp), Alignment.Center) {
+                // A larger header leaves the card less height: the clock gives way, not the sunrise line.
+                val clock = (100 - (345 - maxHeight.value) / 1.5f).toInt().coerceIn(60, 100)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("الوقت الآن", color = Gold, fontSize = 20.sp)
+                    BigClock(now, f, clock)
+                    Spacer(Modifier.height(8.dp))
+                    Text("متبقي على أذان ${nextName(today, phase)}", color = Soft, fontSize = 23.sp)
+                    Text(f.remaining(Duration.between(now, phase.nextAdhan)), color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("الشروق  ${f.time(today.sunrise)}", color = Soft.copy(alpha = .65f), fontSize = 18.sp)
+                }
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

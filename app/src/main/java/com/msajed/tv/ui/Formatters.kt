@@ -3,12 +3,14 @@ package com.msajed.tv.ui
 import com.msajed.tv.domain.DateStyle
 import com.msajed.tv.domain.HijriCalendar
 import com.msajed.tv.domain.toHms
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
+import java.time.format.TextStyle
 import java.util.Locale
 
 class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = HijriCalendar()) {
@@ -26,6 +28,7 @@ class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = Hi
     fun amPm(t: ZonedDateTime): String = ampm.format(t)
     fun time(t: ZonedDateTime): String = time.format(t)
     fun dayName(d: LocalDate): String = dayName.format(d)
+    fun dayName(d: DayOfWeek): String = d.getDisplayName(TextStyle.FULL, ar)
     fun gregorian(d: LocalDate, style: DateStyle = DateStyle.NAME): String =
         date(d.dayOfMonth, monthName.format(d), d.monthValue, d.year, style) + " م"
     fun dayMonth(d: LocalDate): String = dayMonth.format(d)
@@ -43,6 +46,11 @@ class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = Hi
     private val digits = if (arabicDigits) "٠١٢٣٤٥٦٧٨٩" else "0123456789"
 
     fun number(n: Int): String = localize(n.toString())
+
+    /** [two]: the dual, "دقيقتين" after a preposition. */
+    fun minutes(n: Int, two: String = "دقيقتان"): String = counted(n, "دقيقة", two, "دقائق", "دقيقة")
+
+    fun days(n: Int): String = counted(n, "يوم واحد", "يومان", "أيام", "يوماً")
 
     fun countdown(d: Duration): String {
         val (h, m, s) = d.toHms()

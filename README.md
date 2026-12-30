@@ -40,7 +40,7 @@
 
 ٥. **أثناء الصلاة:** شاشة سوداء فيها ساعة خافتة فقط، حتى لا تشغل المصلين.
 
-٦. **بعد الصلاة:** أذكار ما بعد الصلاة لمن يفعّلها، ثم العودة إلى الشاشة الرئيسية.
+٦. **بعد الصلاة:** أذكار ما بعد الصلاة كاملة بمراجعها لمن يفعّلها، ثم العودة إلى الشاشة الرئيسية.
 
 وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا.
 
@@ -63,6 +63,18 @@
 - الإقامة بعدد دقائق بعد الأذان أو بساعة ثابتة، لكل صلاة على حدة.
 - مدة مستقلة لشاشة كل صلاة، ولصلاة الجمعة وخطبتها.
 - تقديم بداية الشهر الهجري أو تأخيرها يومًا عند إعلان الرؤية.
+
+**الإعلانات والأذكار**
+
+- شريط أسفل الشاشة لإعلانات المسجد. لكل إعلان أيامه: كل يوم، أو يوم في الأسبوع، أو تاريخ هجري يتكرر كل سنة.
+- أذكار ما بعد الصلاة كاملة، وما يخص الفجر والمغرب يظهر بعدهما فقط.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/announcement.jpg" alt="شريط الإعلانات أسفل الشاشة" width="400"><br>شريط الإعلانات</td>
+    <td align="center"><img src="docs/images/screen-adhkar.jpg" alt="شاشة أذكار ما بعد الصلاة" width="400"><br>أذكار ما بعد الصلاة</td>
+  </tr>
+</table>
 
 **المكان**
 
@@ -95,13 +107,16 @@
 
 ## الإعدادات
 
-كل الإعدادات في تبويبات تُستخدم بأسهم الريموت: المسجد، الإقامة، الشاشات، المظهر، التاريخ، الخط، المواقيت، النظام.
+كل الإعدادات في تبويبات تُستخدم بأسهم الريموت: المسجد، الإقامة، الشاشات، الإعلانات، المظهر، التاريخ، الخط، المواقيت، النظام.
 
 لفتحها من شاشة العرض اضغط مطوّلًا على زر موافق في الريموت.
 
 <table>
   <tr>
+    <td align="center"><img src="docs/images/settings-announcements.jpg" alt="تبويب الإعلانات" width="400"><br>تبويب الإعلانات</td>
     <td align="center"><img src="docs/images/settings-date.jpg" alt="تبويب التاريخ" width="400"><br>تبويب التاريخ</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/images/settings-place.jpg" alt="اختيار المكان" width="400"><br>اختيار مكان المسجد</td>
   </tr>
 </table>
@@ -116,7 +131,7 @@
 المشروع في مرحلة تجريبية:
 
 - قارن المواقيت بتقويم أم القرى في مدينتك قبل الاعتماد عليها، ولا تعتمد على الشاشة وحدها في رفع الأذان.
-- الآيات والأحاديث والأدعية المعروضة لم تُراجع بعد مراجعة شرعية نهائية.
+- قورنت الآيات والأحاديث والأدعية بمصادرها، ونتيجتها في [صفحة مراجعة النصوص](docs/texts-review.md). هذه مقارنة بالمصادر، وليست إجازة شرعية من عالم.
 - بقي ٥٠١ مركز رسمي لم نجد له موقعًا مؤكدًا، وأسماؤها في [قائمة المراكز الناقصة](docs/places-missing.md). من لم يجد مكانه يختار الأقرب ثم يكتب إحداثيات المسجد.
 - الخطوات القادمة في [قائمة الميزات المقترحة](docs/features-backlog.md)، وطريقة نشر النسخ في [دليل النشر](docs/releasing.md).
 
@@ -163,12 +178,12 @@ It is made for mosques in Saudi Arabia: times are calculated on the device with 
 
 | Phase | Display |
 |---|---|
-| Normal | Clock, Hijri and Gregorian dates, mosque name, adhan and iqama times, sunrise, time left to the next adhan |
+| Normal | Clock, Hijri and Gregorian dates, mosque name, adhan and iqama times, sunrise, time left to the next adhan, announcements bar |
 | Before the adhan | Countdown with a verse or supplication |
 | Adhan | Visual notice only, since the muezzin calls live |
 | Waiting for the iqama | Countdown with rotating texts |
 | Prayer | Black screen with a dim clock |
-| After the prayer | Optional adhkar, then back to normal |
+| After the prayer | Optional full set of adhkar with references, then back to normal |
 
 Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 
@@ -178,6 +193,7 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 - Separate prayer-screen duration for each prayer and for Jumuah
 - Minute corrections per prayer, and a one-day shift of a Hijri month after an announced sighting
 - 4,049 built-in Saudi places with search, plus location detection and manual coordinates
+- Announcements bar: up to ten messages, each shown daily, on one weekday, or on a Hijri date every year
 - Five designs, date formats, text sizes and digit styles
 - Starts again by itself after a power cut, once the permission is granted
 - Hides prayer times until the device clock can be trusted
@@ -185,7 +201,7 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 
 ### Status
 
-The app is in its trial phase. Compare the times with the official Umm al-Qura calendar for your city before relying on them. The Quran, hadith and supplication texts still await a final religious review. For mosques without internet, use a device with a battery-backed clock (RTC).
+The app is in its trial phase. Compare the times with the official Umm al-Qura calendar for your city before relying on them. The Quran, hadith and supplication texts were compared with their sources ([review, in Arabic](docs/texts-review.md)); a scholar has not approved them. For mosques without internet, use a device with a battery-backed clock (RTC).
 
 ### Build and install
 
@@ -220,7 +236,7 @@ Kotlin, Jetpack Compose for TV, DataStore, and [adhan2](https://github.com/batou
 
 | Path | Contents |
 |---|---|
-| `app/src/main/java/com/msajed/tv/domain` | Prayer times, screen phases, Hijri calendar, places |
+| `app/src/main/java/com/msajed/tv/domain` | Prayer times, screen phases, Hijri calendar, places, announcements |
 | `app/src/main/java/com/msajed/tv/ui` | TV screens and settings |
 | `app/src/main/java/com/msajed/tv/data` | Saved settings and displayed texts |
 | `tools` | Builds the places list |

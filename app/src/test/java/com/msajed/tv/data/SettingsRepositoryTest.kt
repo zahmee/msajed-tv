@@ -79,6 +79,15 @@ class SettingsRepositoryTest {
         assertTrue(old.hijriStyle == DateStyle.NAME && HeaderText.entries.all { old.textPercent(it) == 100 })
     }
 
+    @Test fun announcementsSurviveInOrderAndEmptyOnesAreDropped() = runBlocking {
+        val store = MemoryStore()
+        val ads = listOf(Announcement("الأول"), Announcement("الأيام البيض", AnnouncementDays.Hijri(7, 13, 3)), Announcement("موقوف", AnnouncementDays.Off))
+        SettingsRepository(store).save(MosqueConfig(announcements = ads + Announcement(" ")))
+        assertEquals(ads, SettingsRepository(store).snapshot.first().config!!.announcements)
+        SettingsRepository(store).save(MosqueConfig())
+        assertTrue(SettingsRepository(store).snapshot.first().config!!.announcements.isEmpty())
+    }
+
     @Test fun oldSingleDurationServesEveryPrayerAfterUpdate() = runBlocking {
         val prefs = mutablePreferencesOf(booleanPreferencesKey("configured") to true,
             intPreferencesKey("in_prayer_minutes") to 33)

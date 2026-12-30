@@ -30,6 +30,7 @@ internal fun HomeLayout(
     now: ZonedDateTime, today: DayTimes, phase: ScreenPhase.Normal,
     cfg: MosqueConfig, f: Formatters, zoneWarning: Boolean,
 ) {
+    WithAnnouncements(now.toLocalDate(), cfg) {
     Box(Modifier.fillMaxSize().homeBackdrop(cfg.displayStyle, Bg, Gold)) {
         when (cfg.displayStyle) {
             DisplayStyle.NIGHT -> NightLayout(now, today, phase, cfg, f, zoneWarning)
@@ -99,6 +100,7 @@ internal fun HomeLayout(
                 }
             }
         }
+    }
     }
 }
 

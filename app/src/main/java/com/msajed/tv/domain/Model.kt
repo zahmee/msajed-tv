@@ -112,6 +112,8 @@ data class MosqueConfig(
     val gregorianStyle: DateStyle = DateStyle.NAME,
     /** Size of each header text in percent of the design's own; 100 when absent. */
     val textPercents: Map<HeaderText, Int> = emptyMap(),
+    /** Messages of the bar at the bottom, in the order they take turns. */
+    val announcements: List<Announcement> = emptyList(),
 ) {
     val hijri: HijriCalendar get() = HijriCalendar(hijriOffsetDays, monthCorrections)
 

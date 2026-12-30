@@ -63,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -71,6 +72,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.tv.material3.Text
+import com.msajed.tv.data.Content
 import com.msajed.tv.data.DetectResult
 import com.msajed.tv.data.LocationDetector
 import com.msajed.tv.data.PlacesSource
@@ -166,7 +168,7 @@ fun SettingsScreen(
             coordsEditor = true
             return
         }
-        onSave(c)
+        onSave(c.copy(announcements = c.announcements.filter { it.text.isNotBlank() }))
     }
 
     fun openTab(t: SettingsTab) {
@@ -219,7 +221,6 @@ fun SettingsScreen(
         detectLocation()
     }
 
-    fun minutes(n: Int) = "${f.number(n)} دقيقة"
     fun signed(n: Int, unit: String) = when {
         n == 0 -> "بدون"
         n > 0 -> "+${f.number(n)} $unit"
@@ -311,36 +312,40 @@ fun SettingsScreen(
                                 Prayer.entries.forEach { p ->
                                     val fixed = c.iqamaFixed[p]
                                     StepperRow("إقامة ${p.arabic}",
-                                        if (fixed == null) "بعد الأذان بـ ${minutes(c.iqamaOf(p))}" else "الساعة ${f.timeOfDay(fixed)}",
+                                        if (fixed == null) "بعد الأذان بـ ${f.minutes(c.iqamaOf(p), "دقيقتين")}" else "الساعة ${f.timeOfDay(fixed)}",
                                         onDec = { c = c.withIqama(p, -1) }, onInc = { c = c.withIqama(p, +1) },
                                         onOk = { c = c.toggleFixedIqama(p, day.adhanOf(p).toLocalTime()) })
                                     if (fixed != null && !fixed.isAfter(day.adhanOf(p).toLocalTime())) {
                                         Text("أذان ${p.arabic} اليوم ${f.timeOfDay(day.adhanOf(p).toLocalTime())}، أي بعد الساعة المختارة. " +
-                                            "في مثل هذا اليوم تُحسب الإقامة بعد الأذان بـ ${minutes(c.iqamaOf(p))}",
+                                            "في مثل هذا اليوم تُحسب الإقامة بعد الأذان بـ ${f.minutes(c.iqamaOf(p), "دقيقتين")}",
                                             color = Gold, fontSize = 18.sp)
                                     }
                                 }
-                                StepperRow("مدة الخطبة يوم الجمعة", minutes(c.jumuahMinutes),
+                                StepperRow("مدة الخطبة يوم الجمعة", f.minutes(c.jumuahMinutes),
                                     onDec = { c = c.copy(jumuahMinutes = (c.jumuahMinutes - 1).coerceIn(10, 90)) },
                                     onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
                             }
                             SettingsTab.SCREENS -> {
-                                StepperRow("الأدعية قبل الأذان", minutes(c.preAdhanMinutes),
+                                StepperRow("الأدعية قبل الأذان", f.minutes(c.preAdhanMinutes),
                                     onDec = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes - 1).coerceIn(0, 30)) },
                                     onInc = { c = c.copy(preAdhanMinutes = (c.preAdhanMinutes + 1).coerceIn(0, 30)) })
                                 Hint("مدة شاشة الصلاة بعد الإقامة")
                                 Prayer.entries.forEach { p ->
-                                    StepperRow("صلاة ${p.arabic}", minutes(c.prayerMinutesOf(p)),
+                                    StepperRow("صلاة ${p.arabic}", f.minutes(c.prayerMinutesOf(p)),
                                         onDec = { c = c.withPrayerMinutes(p, -1) }, onInc = { c = c.withPrayerMinutes(p, +1) })
                                 }
-                                StepperRow("صلاة الجمعة بعد الخطبة", minutes(c.jumuahPrayerMinutes),
+                                StepperRow("صلاة الجمعة بعد الخطبة", f.minutes(c.jumuahPrayerMinutes),
                                     onDec = { c = c.copy(jumuahPrayerMinutes = (c.jumuahPrayerMinutes - 1).coerceIn(5, 60)) },
                                     onInc = { c = c.copy(jumuahPrayerMinutes = (c.jumuahPrayerMinutes + 1).coerceIn(5, 60)) })
+                                Hint("الأذكار كاملة تحتاج ${f.minutes(Content.afterPrayerMinutes)}")
                                 StepperRow("أذكار بعد الصلاة",
-                                    if (c.postPrayerAdhkarMinutes == 0) "إيقاف" else minutes(c.postPrayerAdhkarMinutes),
+                                    if (c.postPrayerAdhkarMinutes == 0) "إيقاف" else f.minutes(c.postPrayerAdhkarMinutes),
                                     onDec = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes - 1).coerceIn(0, 30)) },
-                                    onInc = { c = c.copy(postPrayerAdhkarMinutes = (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
+                                    // Turned on, it starts long enough for every text to appear.
+                                    onInc = { c = c.copy(postPrayerAdhkarMinutes = if (c.postPrayerAdhkarMinutes == 0) Content.afterPrayerMinutes
+                                        else (c.postPrayerAdhkarMinutes + 1).coerceIn(0, 30)) })
                             }
+                            SettingsTab.ADS -> AnnouncementSettings(c.announcements, today, c.hijri, f) { c = c.copy(announcements = it) }
                             SettingsTab.LOOK -> {
                                 StepperRow("تصميم الواجهة", c.displayStyle.arabic,
                                     onDec = { c = c.copy(displayStyle = c.displayStyle.step(-1)) },
@@ -395,7 +400,7 @@ fun SettingsScreen(
                                 Hint("لمطابقة التقويم الرسمي عند وجود فرق دقائق")
                                 Prayer.entries.forEach { p ->
                                     val adj = c.adjustments[p] ?: 0
-                                    StepperRow("تعديل ${p.arabic}", signed(adj, "دقيقة"),
+                                    StepperRow("تعديل ${p.arabic}", signed(adj, if (adj in 3..10 || -adj in 3..10) "دقائق" else "دقيقة"),
                                         onDec = { c = c.withAdjustment(p, -1) }, onInc = { c = c.withAdjustment(p, +1) })
                                 }
                             }
@@ -411,6 +416,10 @@ fun SettingsScreen(
                                 }
                                 Hint("يلزم اختبار بدء التشغيل على الجهاز الفعلي. بعد انقطاع الكهرباء تعود المواقيت وحدها إذا حافظت الساعة على وقتها، وإلا طُلب تأكيدها.")
                                 startupError?.let { Text(it, color = Gold, fontSize = 18.sp) }
+                                val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+                                InfoRow("رقم النسخة", version)
+                                Hint("للتحديث حمّل أحدث نسخة من هذه الصفحة، وثبّتها فوق الحالية دون حذفها:")
+                                Text("github.com/zahmee/msajed-tv", color = Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -464,6 +473,7 @@ private enum class SettingsTab(val arabic: String) {
     MOSQUE("المسجد"),
     IQAMA("الإقامة"),
     SCREENS("الشاشات"),
+    ADS("الإعلانات"),
     LOOK("المظهر"),
     DATE("التاريخ"),
     TEXT("الخط"),
@@ -489,7 +499,7 @@ private fun TabItem(title: String, selected: Boolean, modifier: Modifier) {
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(text, color = Soft.copy(alpha = .75f), fontSize = 18.sp)
 }
 
@@ -560,10 +570,10 @@ private fun MosqueConfig.withTextPercent(t: HeaderText, step: Int) =
 private fun MosqueConfig.withAdjustment(p: Prayer, step: Int) =
     copy(adjustments = adjustments + (p to ((adjustments[p] ?: 0) + step).coerceIn(-15, 15)))
 
-private val rowShape = RoundedCornerShape(14.dp)
+internal val rowShape = RoundedCornerShape(14.dp)
 
 @Composable
-private fun StepperRow(
+internal fun StepperRow(
     label: String,
     value: String,
     onDec: () -> Unit,
@@ -649,13 +659,15 @@ internal fun TextRow(
 
 /** A plain row until pressed: a text field here would open the keyboard on the way down. */
 @Composable
-private fun EditRow(label: String, value: String, onChange: (String) -> Unit) {
+internal fun EditRow(
+    label: String, value: String, onChange: (String) -> Unit, placeholder: String = "بدون اسم", editAtOnce: Boolean = false,
+) {
     // false after BACK returns the focus to the row; null when the focus went elsewhere by itself.
-    var editing by remember { mutableStateOf<Boolean?>(null) }
+    var editing by remember { mutableStateOf(if (editAtOnce) true else null) }
     val row = remember { FocusRequester() }
     LaunchedEffect(editing) { if (editing == false) row.requestFocus() }
     if (editing != true) {
-        ActionRow(label, value.ifEmpty { "بدون اسم" }, modifier = Modifier.focusRequester(row)) { editing = true }
+        ActionRow(label, value.ifEmpty { placeholder }, modifier = Modifier.focusRequester(row)) { editing = true }
     } else {
         val field = remember { FocusRequester() }
         var entered by remember { mutableStateOf(false) }
@@ -665,15 +677,30 @@ private fun EditRow(label: String, value: String, onChange: (String) -> Unit) {
             modifier = Modifier.focusRequester(field).onFocusChanged {
                 if (it.isFocused) entered = true else if (entered && editing == true) editing = null
             },
-            imeAction = ImeAction.Done, placeholder = "بدون اسم")
+            imeAction = ImeAction.Done, placeholder = placeholder)
     }
 }
 
+/** Something to read, not to change: never takes the focus. */
 @Composable
-private fun ActionRow(
+private fun InfoRow(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().background(CardBg, rowShape).padding(horizontal = 22.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, color = Soft, fontSize = 22.sp)
+        Text(value, color = Soft, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** [longLabel]: the label is a sentence that may have to be cut, not the name of the value. */
+@Composable
+internal fun ActionRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    longLabel: Boolean = false,
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -688,8 +715,10 @@ private fun ActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = Soft, fontSize = 22.sp)
-        Text(value, color = if (focused) Gold else Soft, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(label, if (longLabel) Modifier.weight(1f).padding(end = 24.dp) else Modifier, color = Soft, fontSize = 22.sp,
+            maxLines = if (longLabel) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        Text(value, if (longLabel) Modifier else Modifier.weight(1f, fill = false), color = if (focused) Gold else Soft,
+            fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

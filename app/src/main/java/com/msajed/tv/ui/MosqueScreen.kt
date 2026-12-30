@@ -22,7 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,19 +63,21 @@ fun MosqueScreen(
                     items = Content.preAdhan,
                 )
                 is ScreenPhase.Adhan -> AdhanLayout(today.nameOf(phase.prayer))
-                is ScreenPhase.IqamaCountdown -> MessageLayout(
-                    now, f,
-                    title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
-                    countdown = Duration.between(now, phase.iqamaAt),
-                    items = Content.betweenAdhanAndIqama,
-                )
+                is ScreenPhase.IqamaCountdown -> WithAnnouncements(now.toLocalDate(), cfg) {
+                    MessageLayout(
+                        now, f,
+                        title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
+                        countdown = Duration.between(now, phase.iqamaAt),
+                        items = Content.betweenAdhanAndIqama,
+                    )
+                }
                 is ScreenPhase.Khutbah -> KhutbahLayout(now, f)
                 is ScreenPhase.InPrayer -> InPrayerLayout(now, f)
                 is ScreenPhase.AfterPrayer -> MessageLayout(
                     now, f,
                     title = "أذكار بعد الصلاة",
                     countdown = null,
-                    items = Content.afterPrayer,
+                    items = Content.afterPrayer(phase.prayer),
                 )
             }
         }
@@ -103,7 +107,7 @@ private fun MessageLayout(
     var index by remember(items) { mutableIntStateOf(0) }
     LaunchedEffect(items) {
         while (items.size > 1) {
-            delay(15_000)
+            delay(items[index].seconds * 1000L)
             index = (index + 1) % items.size
         }
     }
@@ -125,7 +129,11 @@ private fun MessageLayout(
         items.getOrNull(index)?.let { item ->
             AnimatedContent(targetState = item, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "item") { it ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(it.text, color = Soft, fontSize = 32.sp, textAlign = TextAlign.Center, lineHeight = 50.sp)
+                    // A surah shown verse by verse gets smaller letters, not two screens.
+                    val long = it.text.count { c -> c == '\n' } > 4
+                    Text(it.text, color = Soft, fontSize = (if (long) 28 else 32).sp, textAlign = TextAlign.Center,
+                        lineHeight = (if (long) 44 else 50).sp, style = TextStyle(lineBreak = LineBreak.Heading))
+                    if (it.note.isNotBlank()) Text(it.note, color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     if (it.source.isNotBlank()) {
                         Text(it.source, color = Soft.copy(alpha = .6f), fontSize = 16.sp)
                     }
