@@ -132,15 +132,24 @@ internal fun Modifier.archPanel(fill: Color, ink: Color) = drawWithCache {
 
 internal fun Modifier.homeBackdrop(style: DisplayStyle, ground: Color, ink: Color) = drawWithCache {
     val classic = style == DisplayStyle.CLASSIC
-    val wash = if (classic) Brush.radialGradient(
-        listOf(Color(0xFF1A5145), ground, Color(0xFF061E1B)),
-        Offset(size.width / 2, size.height * .46f), size.width * .72f
-    ) else Brush.verticalGradient(listOf(ground, ground))
+    val wash = when (style) {
+        DisplayStyle.CLASSIC -> Brush.radialGradient(
+            listOf(Color(0xFF1A5145), ground, Color(0xFF061E1B)),
+            Offset(size.width / 2, size.height * .46f), size.width * .72f
+        )
+        DisplayStyle.RIWAQ_CRESCENT, DisplayStyle.RIWAQ_MINARET, DisplayStyle.RIWAQ_LANTERN ->
+            Brush.radialGradient(
+                listOf(ink.copy(alpha = .16f), ink.copy(alpha = .035f), ink.copy(alpha = 0f)),
+                Offset(size.width / 2, size.height * .41f), size.width * .36f
+            )
+        else -> null
+    }
     val unit = 54.dp.toPx()
     val motif = rosette(unit * .49f)
     val pen = Stroke(.9.dp.toPx())
     onDrawBehind {
-        drawRect(wash)
+        drawRect(ground)
+        if (wash != null) drawRect(wash)
         for (row in -1..(size.height / unit).toInt() + 1) {
             for (col in 0 until 3) {
                 val x = (col + (row and 1) * .5f) * unit

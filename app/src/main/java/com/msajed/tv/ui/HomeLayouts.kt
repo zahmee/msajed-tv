@@ -1,5 +1,6 @@
 package com.msajed.tv.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -9,8 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -18,6 +21,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import com.msajed.tv.R
 import com.msajed.tv.domain.*
 import java.io.File
 import java.time.Duration
@@ -43,7 +47,7 @@ internal fun HomeLayout(
                 Rule()
                 Spacer(Modifier.height(10.dp))
                 val name = nextName(today, phase)
-                val remaining = f.remaining(Duration.between(now, phase.nextAdhan))
+                val timeUntilAdhan = Duration.between(now, phase.nextAdhan)
                 when (cfg.displayStyle) {
                     DisplayStyle.CLASSIC -> {
                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -54,7 +58,7 @@ internal fun HomeLayout(
                                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                                 BigClock(now, f, clock)
                                 Text("متبقي على أذان $name", color = Soft, fontSize = 18.sp)
-                                Text(remaining, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                                Text(f.remaining(timeUntilAdhan), color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -72,12 +76,23 @@ internal fun HomeLayout(
                                 Text("الأذان القادم", color = Gold, fontSize = 18.sp)
                                 Text("$name   ⁦${f.time(phase.nextAdhan)}⁩", color = Soft,
                                     fontSize = 35.sp, fontWeight = FontWeight.Bold)
-                                Text("بعد ${f.remaining(Duration.between(now, phase.nextAdhan), after = true)}", color = Soft, fontSize = 21.sp)
+                                Text("بعد ${f.remaining(timeUntilAdhan, after = true)}", color = Soft, fontSize = 21.sp)
                             }
                         }
                         PrayerArcade(today, phase, cfg, f, arches = true, modifier = Modifier.weight(1.05f))
                         Spacer(Modifier.height(7.dp))
                         Spacer(Modifier.fillMaxWidth().height(18.dp).tileBand(Gold.copy(alpha = .65f), CardBg, 19))
+                    }
+                    DisplayStyle.RIWAQ_CRESCENT, DisplayStyle.RIWAQ_MINARET, DisplayStyle.RIWAQ_LANTERN -> {
+                        val ornament = when (cfg.displayStyle) {
+                            DisplayStyle.RIWAQ_CRESCENT -> R.drawable.riwaq_crescent
+                            DisplayStyle.RIWAQ_MINARET -> R.drawable.riwaq_minaret
+                            DisplayStyle.RIWAQ_LANTERN -> R.drawable.riwaq_lantern
+                        }
+                        NightRiwaq(now, phase, name, f, ornament, Modifier.weight(1f))
+                        PrayerArcade(today, phase, cfg, f, arches = true, modifier = Modifier.weight(1.05f))
+                        Spacer(Modifier.height(7.dp))
+                        Spacer(Modifier.fillMaxWidth().height(18.dp).tileBand(Gold.copy(alpha = .45f), Bg, 20))
                     }
                     DisplayStyle.ZELLIJ -> {
                         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
@@ -92,7 +107,7 @@ internal fun HomeLayout(
                                     Spacer(Modifier.width(58.dp).height(1.dp).background(Gold))
                                     Spacer(Modifier.height(10.dp))
                                     Text("متبقي على أذان $name", color = Soft, fontSize = 19.sp)
-                                    Text(remaining, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                                    Text(f.remaining(timeUntilAdhan), color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.fillMaxWidth().height(31.dp).tileBand(Gold, CardBg))
                             }
@@ -104,6 +119,32 @@ internal fun HomeLayout(
         }
     }
     }
+    }
+}
+
+@Composable
+private fun NightRiwaq(
+    now: ZonedDateTime, phase: ScreenPhase.Normal, name: String,
+    f: Formatters, ornament: Int, modifier: Modifier,
+) {
+    // Equal side columns keep the central motif still as the clock and countdown change width.
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("الوقت الآن", color = Gold, fontSize = 20.sp)
+            BigClock(now, f, 84)
+        }
+        Image(
+            painter = painterResource(ornament), contentDescription = null,
+            colorFilter = ColorFilter.tint(Gold),
+            modifier = Modifier.width(232.dp).fillMaxHeight(.90f),
+        )
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("الأذان القادم", color = Gold, fontSize = 20.sp)
+            Text("$name   \u2066${f.time(phase.nextAdhan)}\u2069", color = Soft,
+                fontSize = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            val remaining = f.remaining(Duration.between(now, phase.nextAdhan), after = true)
+            Text("بعد $remaining", color = Gold, fontSize = 22.sp, maxLines = 1)
+        }
     }
 }
 

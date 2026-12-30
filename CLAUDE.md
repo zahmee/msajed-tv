@@ -51,8 +51,10 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.6.1, versionCode 7)
-- Five persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger).
+## Implemented (v0.7.0, versionCode 8)
+- Adaptive launcher icon with a mosque clock and a matching Arabic TV banner.
+- Eight persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger),
+  RIWAQ_CRESCENT, RIWAQ_MINARET and RIWAQ_LANTERN (night arcades with illustrated centres).
   Settings > look > display style previews the actual layout. Existing saved choices are retained, with CLASSIC as the fallback.
 - Tester builds: `dist/` (git-ignored) holds the signed release APK and its Arabic instructions, `Msajed-TV-<version>.apk`.
   Upgrading from 0.2.0 keeps the settings (tested on the emulator). The Chromecast runs the debug build, whose key differs, so a
@@ -169,10 +171,9 @@ corrections, Hisn al-Muslim texts, fonts). Our prayer times equal that app's exa
 (26 cities, 2026-2028), so the calculation needs no change.
 1. A scholar's review of the displayed texts
 2. Ramadan taraweeh display
-3. Real banner/icon artwork
-4. Optional USB GPS receiver for offline time + location
-5. Backend sync (when any connection is available, e.g. phone hotspot): content, iqama times, announcements; later central multi-mosque dashboard
-6. Admin phone app configuring the screen over local network (no internet)
+3. Optional USB GPS receiver for offline time + location
+4. Backend sync (when any connection is available, e.g. phone hotspot): content, iqama times, announcements; later central multi-mosque dashboard
+5. Admin phone app configuring the screen over local network (no internet)
 
 ## Decisions from Ahmed
 - Landscape screens. Adhan is visual only.

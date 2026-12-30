@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp" android:height="144dp"
+    android:viewportWidth="220" android:viewportHeight="144">
+    <!-- Chains, suspended diamonds and glints. -->
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha=".55" android:strokeWidth="1"
+        android:pathData="M18,2 H202 M110,2 V13 M49,2 V59 M171,2 V59 M70,2 V28 M150,2 V28 M28,2 V20 M192,2 V20 M49,61 L56,73 49,85 42,73 Z M171,61 L178,73 171,85 164,73 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M49,68 L52,73 49,78 46,73 Z M171,68 L174,73 171,78 168,73 Z M70,23 l2,7 6,2 -6,2 -2,7 -2,-7 -6,-2 6,-2 Z M150,23 l2,7 6,2 -6,2 -2,7 -2,-7 -6,-2 6,-2 Z M28,18 l3,5 -3,5 -3,-5 Z M192,18 l3,5 -3,5 -3,-5 Z M66,92 l2,6 5,2 -5,2 -2,6 -2,-6 -5,-2 5,-2 Z M154,92 l2,6 5,2 -5,2 -2,6 -2,-6 -5,-2 5,-2 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineJoin="round"
+        android:pathData="M110,13 a5,5 0,1 1,-.1 0 M85,47 Q86,37 101,32 L110,23 119,32 Q134,37 135,47 Z M98,47 Q102,31 110,24 Q118,31 122,47 M81,48 H139 V54 H81 Z M85,54 L90,103 H130 L135,54 M95,54 L99,103 M125,54 L121,103 M88,104 H132 V110 H88 Z M90,110 Q105,114 110,124 Q115,114 130,110 Z M110,124 V132" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha=".24"
+        android:pathData="M86,55 H134 L129,102 H91 Z M86,46 Q86,37 101,32 L110,23 119,32 Q134,37 134,46 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.1" android:strokeAlpha=".85"
+        android:pathData="M97,73 Q98,62 110,57 Q122,62 123,73 M99,88 Q101,96 110,101 Q119,96 121,88 M86,55 L98,69 88,82 99,96 M134,55 L122,69 132,82 121,96" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M110,66 L112.5,72.5 118,70 115.5,75.5 121,78 115.5,80.5 118,86 112.5,83.5 110,90 107.5,83.5 102,86 104.5,80.5 99,78 104.5,75.5 102,70 107.5,72.5 Z M110,127 L114,133 110,140 106,133 Z" />
+</vector>

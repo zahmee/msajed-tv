@@ -20,6 +20,9 @@ enum class DisplayStyle(val arabic: String, val description: String) {
     LIGHT("المضيئة", "عاجي وزيتي • بطاقات وجدول واضح"),
     RIWAQ("الرواق", "ستة عقود بلون الحجر، وبجوار الساعة موعد الأذان القادم"),
     ZELLIJ("الزليج", "لوحة خزفية للساعة بجوار سجل الأذان والإقامة"),
+    RIWAQ_CRESCENT("رواق الهلال", "هلال فضي ونجوم فوق عقود كحلية"),
+    RIWAQ_MINARET("رواق المنارة", "قبّة ومئذنتان بالذهب فوق عقود خضراء داكنة"),
+    RIWAQ_LANTERN("رواق الفانوس", "فانوس نحاسي مضيء فوق عقود بنفسجية داكنة"),
 }
 
 /** How a date is written; the Hijri and the Gregorian one are chosen separately. */

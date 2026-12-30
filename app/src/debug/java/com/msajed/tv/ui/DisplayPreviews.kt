@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.tv.material3.MaterialTheme
 import com.msajed.tv.domain.*
 import java.time.LocalDate
 import java.time.ZoneId
@@ -16,7 +15,7 @@ private fun DisplayPreview(style: DisplayStyle) {
     val date = LocalDate.of(2026, 11, 2)
     val today = PrayerCalculator.compute(date, cfg)
     val now = date.atTime(10, 30).atZone(ZoneId.of("Asia/Riyadh"))
-    MaterialTheme {
+    AppTheme {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             MosqueScreen(now, today, ScreenPhase.Normal(Prayer.DHUHR, today.dhuhr), cfg, Formatters(true))
         }
@@ -33,3 +32,9 @@ private fun DisplayPreview(style: DisplayStyle) {
 @Composable private fun RiwaqPreview() = DisplayPreview(DisplayStyle.RIWAQ)
 @Preview(name = "الزليج", widthDp = 960, heightDp = 540, locale = "ar")
 @Composable private fun ZellijPreview() = DisplayPreview(DisplayStyle.ZELLIJ)
+@Preview(name = "رواق الهلال", widthDp = 960, heightDp = 540, locale = "ar")
+@Composable private fun RiwaqCrescentPreview() = DisplayPreview(DisplayStyle.RIWAQ_CRESCENT)
+@Preview(name = "رواق المنارة", widthDp = 960, heightDp = 540, locale = "ar")
+@Composable private fun RiwaqMinaretPreview() = DisplayPreview(DisplayStyle.RIWAQ_MINARET)
+@Preview(name = "رواق الفانوس", widthDp = 960, heightDp = 540, locale = "ar")
+@Composable private fun RiwaqLanternPreview() = DisplayPreview(DisplayStyle.RIWAQ_LANTERN)

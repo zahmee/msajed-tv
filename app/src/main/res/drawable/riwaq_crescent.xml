@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp" android:height="144dp"
+    android:viewportWidth="220" android:viewportHeight="144">
+    <!-- Fine orbital lines and a pair of suspended stars. -->
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha=".34" android:strokeWidth=".85"
+        android:pathData="M34,8 l2,-3 2,3 -2,3 Z M182,8 l2,-3 2,3 -2,3 Z M103,14 A58,58 0,0 0,103 130 M117,14 A58,58 0,0 1,117 130 M36,8 V48 M184,8 V48 M14,70 H45 M175,70 H206" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha=".75"
+        android:pathData="M110,7 L113,14 110,21 107,14 Z M110,123 L113,130 110,137 107,130 Z M36,44 L38,51 43,53 38,55 36,62 34,55 29,53 34,51 Z M184,44 L186,51 191,53 186,55 184,62 182,55 177,53 182,51 Z M23,87 l2,4 4,2 -4,2 -2,4 -2,-4 -4,-2 4,-2 Z M197,87 l2,4 4,2 -4,2 -2,4 -2,-4 -4,-2 4,-2 Z" />
+    <!-- The inner arc is part of the silhouette, so the night sky shows through. -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M103,26 C68,54 90,108 141,96 C146,95 151,92 155,89 A46.5,46.5 0,1 1,103 26 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.2" android:strokeAlpha=".75"
+        android:pathData="M101,31 C76,60 101,103 139,92" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha=".22" android:strokeColor="#FFFFFF" android:strokeWidth="1.4"
+        android:pathData="M128,39 L135,46 145,46 145,56 152,63 145,70 145,80 135,80 128,87 121,80 111,80 111,70 104,63 111,56 111,46 121,46 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M128,45 L132,54 141,50 137,59 146,63 137,67 141,76 132,72 128,81 124,72 115,76 119,67 110,63 119,59 115,50 124,54 Z" />
+</vector>

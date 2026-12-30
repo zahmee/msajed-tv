@@ -92,7 +92,7 @@
 
 **المظهر**
 
-- خمسة تصاميم: التراثية، والليلية، والمضيئة، والرواق، والزليج.
+- ثمانية تصاميم تشمل التراثية والليلية والمضيئة والرواق والزليج، وثلاثة تصاميم ليلية مستوحاة من الرواق، هي رواق الهلال ورواق المنارة ورواق الفانوس.
 - اختيار شكل التاريخ الهجري والميلادي، وأحجام الخط، وشكل الأرقام.
 - خط عربي داخل التطبيق، فيظهر النص بالشكل نفسه على كل الأجهزة.
 
@@ -114,6 +114,16 @@
   <tr>
     <td align="center"><img src="docs/images/design-riwaq.jpg" alt="تصميم الرواق" width="400"><br>الرواق</td>
     <td align="center"><img src="docs/images/design-zellij.jpg" alt="تصميم الزليج" width="400"><br>الزليج</td>
+  </tr>
+</table>
+
+### أروقة ليلية
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/design-riwaq-crescent.jpg" alt="هلال فضي فوق عقود كحلية" width="280"><br>رواق الهلال</td>
+    <td align="center"><img src="docs/images/design-riwaq-minaret.jpg" alt="قبة ومئذنتان بالذهبي على خلفية خضراء" width="280"><br>رواق المنارة</td>
+    <td align="center"><img src="docs/images/design-riwaq-lantern.jpg" alt="فانوس نحاسي فوق عقود بنفسجية" width="280"><br>رواق الفانوس</td>
   </tr>
 </table>
 
@@ -214,7 +224,7 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 - Red countdown in the last 90 seconds before the iqama, with an optional short sound for phones
 - Settings carried to another device on a USB drive
 - Can be the home screen of the device, where the device allows it
-- Five designs, date formats, text sizes and digit styles
+- Eight designs including three night variants of Riwaq, plus date formats, text sizes and digit styles
 - Starts again by itself after a power cut, once the permission is granted
 - Hides prayer times until the device clock can be trusted
 - No `INTERNET` permission, so the app cannot send data anywhere

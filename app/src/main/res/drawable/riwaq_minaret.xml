@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp" android:height="144dp"
+    android:viewportWidth="220" android:viewportHeight="144">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth=".85" android:strokeAlpha=".35"
+        android:pathData="M41,100 A69,69 0,0 1,98 25 M122,25 A69,69 0,0 1,179 100 M47,100 A63,63 0,0 1,99 31 M121,31 A63,63 0,0 1,173 100 M10,120 H210 M34,125 H186 M78,130 H142" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M110,9 A6,6 0,1 0,117 15 A5.3,5.3 0,0 1,110 9 M109,20 H111 V35 H109 Z M107,27 L110,24 113,27 110,30 Z M16,61 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2 Z M204,61 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2 Z" />
+    <!-- Onion dome, ribs and drum. -->
+    <path android:fillColor="#FFFFFF" android:fillAlpha=".16" android:strokeColor="#FFFFFF" android:strokeWidth="1.8"
+        android:pathData="M79,85 C62,57 101,49 110,33 C119,49 158,57 141,85 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.25"
+        android:pathData="M88,85 C76,63 102,48 110,33 C118,48 144,63 132,85 M101,85 Q97,62 110,33 Q123,62 119,85 M110,36 V85 M76,89 H144 M78,92 H142 M78,94 V119 M142,94 V119 M84,119 V106 Q84,101 90,98 Q96,101 96,106 V119 M102,119 V106 Q102,99 110,95 Q118,99 118,106 V119 M124,119 V106 Q124,101 130,98 Q136,101 136,106 V119" />
+    <!-- Mirrored minarets with two balconies. -->
+    <group android:name="west">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="1.5"
+            android:pathData="M31,118 L33,77 H41 L43,118 M34,73 V53 H40 V73 M37,21 V29 M30,53 H44 M28,74 H46 M31,78 H43 M30,113 H44 M36,85 V104" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M31,49 Q30,41 37,28 Q44,41 43,49 Z M28,73 H46 L42,78 H32 Z M30,53 H44 L40,57 H34 Z" />
+    </group>
+    <group android:pivotX="110" android:scaleX="-1">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="1.5"
+            android:pathData="M31,118 L33,77 H41 L43,118 M34,73 V53 H40 V73 M37,21 V29 M30,53 H44 M28,74 H46 M31,78 H43 M30,113 H44 M36,85 V104" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M31,49 Q30,41 37,28 Q44,41 43,49 Z M28,73 H46 L42,78 H32 Z M30,53 H44 L40,57 H34 Z" />
+    </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.35"
+        android:pathData="M45,99 H75 M48,95 Q44,87 60,77 Q76,87 72,95 Z M49,119 V109 Q49,105 54,103 Q59,105 59,109 V119 M62,119 V109 Q62,105 67,103 Q72,105 72,109 V119 M145,99 H175 M148,95 Q144,87 160,77 Q176,87 172,95 Z M148,119 V109 Q148,105 153,103 Q158,105 158,109 V119 M161,119 V109 Q161,105 166,103 Q171,105 171,109 V119 M24,119 H196" />
+</vector>
