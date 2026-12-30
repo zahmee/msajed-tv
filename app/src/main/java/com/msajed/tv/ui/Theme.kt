@@ -1,17 +1,34 @@
 package com.msajed.tv.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.tv.material3.LocalTextStyle
+import androidx.tv.material3.MaterialTheme
+import com.msajed.tv.R
 import com.msajed.tv.domain.DisplayStyle
 
-internal data class DisplayPalette(val bg: Color, val accent: Color, val text: Color, val card: Color, val focus: Color)
+/** In the app itself: devices come with different Arabic fonts, and the layouts are measured for this one. */
+internal val AppFont = FontFamily(Font(R.font.noto_naskh_arabic_regular), Font(R.font.noto_naskh_arabic_bold, FontWeight.Bold))
+
+@Composable
+internal fun AppTheme(content: @Composable () -> Unit) = MaterialTheme {
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = AppFont), content = content)
+}
+
+/** [alert]: the last moments before the iqama. */
+internal data class DisplayPalette(
+    val bg: Color, val accent: Color, val text: Color, val card: Color, val focus: Color, val alert: Color = Color(0xFFFF7A6B),
+)
 internal fun palette(style: DisplayStyle) = when (style) {
     DisplayStyle.CLASSIC -> DisplayPalette(Color(0xFF0A2925), Color(0xFFE7C585), Color(0xFFFBF3DF), Color(0xFF143D35), Color(0xFF1F5C46))
     DisplayStyle.NIGHT -> DisplayPalette(Color(0xFF080F22), Color(0xFF7DD3FC), Color(0xFFE8F0FF), Color(0xFF14223B), Color(0xFF244165))
-    DisplayStyle.LIGHT -> DisplayPalette(Color(0xFFF5F1E7), Color(0xFF465C3D), Color(0xFF202B24), Color(0xFFE5E7DA), Color(0xFFCCD5C1))
-    DisplayStyle.RIWAQ -> DisplayPalette(Color(0xFFF4E7D2), Color(0xFF8A402B), Color(0xFF39291F), Color(0xFFEBDBC2), Color(0xFFE1C5A5))
+    DisplayStyle.LIGHT -> DisplayPalette(Color(0xFFF5F1E7), Color(0xFF465C3D), Color(0xFF202B24), Color(0xFFE5E7DA), Color(0xFFCCD5C1), Color(0xFFC0161C))
+    DisplayStyle.RIWAQ -> DisplayPalette(Color(0xFFF4E7D2), Color(0xFF8A402B), Color(0xFF39291F), Color(0xFFEBDBC2), Color(0xFFE1C5A5), Color(0xFFC0161C))
     DisplayStyle.ZELLIJ -> DisplayPalette(Color(0xFF102C46), Color(0xFFF1CB83), Color(0xFFFAF0DA), Color(0xFF185359), Color(0xFF265774))
 }
 private val LocalDisplayPalette = staticCompositionLocalOf { palette(DisplayStyle.CLASSIC) }
@@ -23,3 +40,4 @@ internal val Gold: Color @Composable get() = LocalDisplayPalette.current.accent
 internal val Soft: Color @Composable get() = LocalDisplayPalette.current.text
 internal val CardBg: Color @Composable get() = LocalDisplayPalette.current.card
 internal val Focus: Color @Composable get() = LocalDisplayPalette.current.focus
+internal val Alert: Color @Composable get() = LocalDisplayPalette.current.alert

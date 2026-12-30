@@ -42,7 +42,7 @@
 
 ٦. **بعد الصلاة:** أذكار ما بعد الصلاة كاملة بمراجعها، ثم أذكار الصباح بعد الفجر وأذكار المساء بعد العصر، لمن يفعّلها. وبعدها تعود الشاشة الرئيسية.
 
-وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا.
+وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا. ويمكن تعتيم الشاشة وقت خلو المسجد، ليلًا وبعد الشروق، فتعود وحدها قبل الأذان بساعة.
 
 <table>
   <tr>
@@ -71,7 +71,8 @@
 - أذكار ما بعد الصلاة كاملة، وما يخص الفجر والمغرب يظهر بعدهما فقط.
 - أذكار الصباح والمساء بمراجعها، واستُبعد منها ما ضُعّف أو اختُلف فيه.
 - تذكير بصيام الغد من عصر اليوم السابق: الاثنين والخميس، والأيام البيض، وعرفة، وعاشوراء، وستة شوال.
-- وقت صلاة العيد في الشريط قبيل العيدين.
+- وقت صلاة العيد في الشريط قبيل العيدين، ووقت الضحى ومنتصف الليل وثلثه الأخير.
+- يحمرّ عداد الإقامة في آخر ٩٠ ثانية، مع صوت قصير اختياري لإغلاق الجوال.
 
 <table>
   <tr>
@@ -93,10 +94,13 @@
 
 - خمسة تصاميم: التراثية، والليلية، والمضيئة، والرواق، والزليج.
 - اختيار شكل التاريخ الهجري والميلادي، وأحجام الخط، وشكل الأرقام.
+- خط عربي داخل التطبيق، فيظهر النص بالشكل نفسه على كل الأجهزة.
 
 **الاعتمادية**
 
 - يعود وحده بعد انقطاع الكهرباء، إذا مُنح صلاحية التشغيل التلقائي.
+- يعمل كشاشة رئيسية للجهاز، في الأجهزة التي تسمح بذلك.
+- تُنقل إعداداته إلى جهاز آخر بذاكرة فلاش، دون إنترنت.
 - يتحقق من ساعة الجهاز، ولا يعرض المواقيت إذا شك في صحتها حتى يؤكدها المستخدم.
 - يُبقي الشاشة مضاءة، ويتجاهل زر الرجوع حتى لا تُغلق بالخطأ.
 
@@ -126,6 +130,7 @@
   </tr>
   <tr>
     <td align="center"><img src="docs/images/settings-place.jpg" alt="اختيار المكان" width="400"><br>اختيار مكان المسجد</td>
+    <td align="center"><img src="docs/images/settings-system.jpg" alt="تبويب النظام" width="400"><br>التشغيل ونقل الإعدادات</td>
   </tr>
 </table>
 
@@ -148,7 +153,7 @@
 - لا يطلب التطبيق صلاحية الإنترنت أصلًا، فلا يستطيع إرسال أي بيانات.
 - لا حسابات ولا إعلانات ولا تتبع، والإعدادات محفوظة على الجهاز وحده.
 - صلاحية الموقع اختيارية وتقريبية، وتُستخدم فقط عند الضغط على زر تحديد الموقع.
-- صلاحية الصور اختيارية، وتُطلب فقط عند إحضار صور المسجد. ينسخ التطبيق صور مجلد واحد باسم محدد، ولا ينسخ غيرها.
+- صلاحية الصور اختيارية، وتُطلب فقط عند إحضار صور المسجد أو استعادة الإعدادات، لأنها تُحفظ داخل صورة. ينسخ التطبيق صور مجلد واحد باسم محدد، ولا ينسخ غيرها.
 
 ## المساهمة
 
@@ -165,7 +170,7 @@
 
 الشيفرة متاحة للجميع مجانًا برخصة [MIT](LICENSE): استخدمها وعدّلها وانشرها كما تشاء، مع إبقاء نص الرخصة.
 
-قائمة الأماكن مبنية على مصادر مفتوحة تشترط ذكرها، والتفاصيل في [إشعارات المصادر](THIRD_PARTY_NOTICES.md).
+قائمة الأماكن والخط العربي من مصادر مفتوحة تشترط ذكرها، والتفاصيل في [إشعارات المصادر](THIRD_PARTY_NOTICES.md).
 
 </div>
 
@@ -193,6 +198,7 @@ It is made for mosques in Saudi Arabia: times are calculated on the device with 
 | Waiting for the iqama | Countdown with rotating texts |
 | Prayer | Black screen with a dim clock |
 | After the prayer | Optional full set of adhkar with references, morning adhkar after Fajr and evening adhkar after Asr, then back to normal |
+| Empty mosque | Optional dark screen with a dim clock, at night and after sunrise, until an hour before the adhan |
 
 Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 
@@ -204,7 +210,10 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 - 4,049 built-in Saudi places with search, plus location detection and manual coordinates
 - Up to ten messages, in a bar or full screen, each shown daily, on one weekday, or on a Hijri date every year
 - Up to 30 pictures, brought from a folder named `Msajed` on a USB drive or the device, taking turns with the home screen
-- Optional reminders of recommended fasts and of the Eid prayer time
+- Optional reminders of recommended fasts, the Eid prayer, and the times of Duha, midnight and the last third of the night
+- Red countdown in the last 90 seconds before the iqama, with an optional short sound for phones
+- Settings carried to another device on a USB drive
+- Can be the home screen of the device, where the device allows it
 - Five designs, date formats, text sizes and digit styles
 - Starts again by itself after a power cut, once the permission is granted
 - Hides prayer times until the device clock can be trusted
@@ -259,4 +268,4 @@ Issues and pull requests are welcome, especially reports of wrong times (city, d
 
 ### License
 
-Code: [MIT](LICENSE). The places list is built from GeoNames (CC BY 4.0), Wikidata and OpenStreetMap data; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Code: [MIT](LICENSE). The places list is built from GeoNames (CC BY 4.0), Wikidata and OpenStreetMap data, and the bundled font is Noto Naskh Arabic (OFL 1.1); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

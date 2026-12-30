@@ -2,11 +2,6 @@ package com.msajed.tv.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.content.Intent
-import android.content.ActivityNotFoundException
-import androidx.core.net.toUri
-import android.provider.Settings
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -112,12 +107,6 @@ fun SettingsScreen(
     var inContent by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-    var startupError by remember { mutableStateOf<String?>(null) }
-    LifecycleResumeEffect(Unit) {
-        overlayGranted = Settings.canDrawOverlays(context)
-        onPauseOrDispose { }
-    }
     val scope = rememberCoroutineScope()
     val places by produceState<Places?>(null) { value = PlacesSource.load(context) }
     var picking by remember { mutableStateOf<Boolean?>(null) }
@@ -324,6 +313,12 @@ fun SettingsScreen(
                                 StepperRow("مدة الخطبة يوم الجمعة", f.minutes(c.jumuahMinutes),
                                     onDec = { c = c.copy(jumuahMinutes = (c.jumuahMinutes - 1).coerceIn(10, 90)) },
                                     onInc = { c = c.copy(jumuahMinutes = (c.jumuahMinutes + 1).coerceIn(10, 90)) })
+                                fun toggleChime() {
+                                    c = c.copy(phoneChime = !c.phoneChime)
+                                    if (c.phoneChime) scope.launch { playChime() } // heard at once, with the volume it will have
+                                }
+                                StepperRow("تنبيه صوتي لإغلاق الجوال", if (c.phoneChime) "قبل الإقامة بدقيقة" else "إيقاف",
+                                    onDec = ::toggleChime, onInc = ::toggleChime)
                             }
                             SettingsTab.SCREENS -> {
                                 StepperRow("الأدعية قبل الأذان", f.minutes(c.preAdhanMinutes),
@@ -350,6 +345,15 @@ fun SettingsScreen(
                                     onDec = { c = c.copy(dayAdhkarMinutes = (c.dayAdhkarMinutes - 1).coerceIn(0, 60)) },
                                     onInc = { c = c.copy(dayAdhkarMinutes = if (c.dayAdhkarMinutes == 0) Content.dayAdhkarMinutes
                                         else (c.dayAdhkarMinutes + 1).coerceIn(0, 60)) })
+                                Hint("التعتيم شاشة سوداء بساعة خافتة وقت خلو المسجد، وتعود الشاشة قبل الأذان بساعة. تعتيم الصباح لا يعمل يوم الجمعة ولا العيد")
+                                StepperRow("تعتيم الشاشة ليلاً",
+                                    if (c.nightRestMinutes == 0) "إيقاف" else "بعد أذان العشاء بـ ${f.minutes(c.nightRestMinutes)}",
+                                    onDec = { c = c.copy(nightRestMinutes = if (c.nightRestMinutes <= 30) 0 else c.nightRestMinutes - 15) },
+                                    onInc = { c = c.copy(nightRestMinutes = if (c.nightRestMinutes == 0) 90 else (c.nightRestMinutes + 15).coerceAtMost(240)) })
+                                StepperRow("تعتيم الشاشة صباحاً",
+                                    if (c.morningRestMinutes == 0) "إيقاف" else "بعد الشروق بـ ${f.minutes(c.morningRestMinutes)}",
+                                    onDec = { c = c.copy(morningRestMinutes = if (c.morningRestMinutes <= 15) 0 else c.morningRestMinutes - 15) },
+                                    onInc = { c = c.copy(morningRestMinutes = if (c.morningRestMinutes == 0) 30 else (c.morningRestMinutes + 15).coerceAtMost(180)) })
                             }
                             SettingsTab.ADS -> {
                                 AnnouncementSettings(c.announcements, today, c.hijri, f) { c = c.copy(announcements = it) }
@@ -361,6 +365,8 @@ fun SettingsScreen(
                                     if (c.eidPrayerMinutes == 0) "إيقاف" else "بعد الشروق بـ ${f.minutes(c.eidPrayerMinutes, "دقيقتين")}",
                                     onDec = { c = c.copy(eidPrayerMinutes = if (c.eidPrayerMinutes <= 5) 0 else c.eidPrayerMinutes - 1) },
                                     onInc = { c = c.copy(eidPrayerMinutes = if (c.eidPrayerMinutes == 0) 15 else (c.eidPrayerMinutes + 1).coerceAtMost(90)) })
+                                StepperRow("وقت الضحى ومنتصف الليل وثلثه الأخير", if (c.extraTimes) "يظهر" else "إيقاف",
+                                    onDec = { c = c.copy(extraTimes = !c.extraTimes) }, onInc = { c = c.copy(extraTimes = !c.extraTimes) })
                                 SlideSettings(c, f) { c = it }
                             }
                             SettingsTab.LOOK -> {
@@ -421,22 +427,10 @@ fun SettingsScreen(
                                         onDec = { c = c.withAdjustment(p, -1) }, onInc = { c = c.withAdjustment(p, +1) })
                                 }
                             }
-                            SettingsTab.SYSTEM -> {
-                                ActionRow("صلاحية التشغيل بعد إعادة التشغيل", if (overlayGranted) "ممنوحة" else "تحتاج تفعيل") {
-                                    try {
-                                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
-                                    } catch (_: ActivityNotFoundException) {
-                                        startupError = "هذا الجهاز لا يعرض صفحة الصلاحية. استخدم أداة التثبيت المرفقة، ثم اختبر فصل الكهرباء وإعادتها."
-                                    } catch (_: SecurityException) {
-                                        startupError = "الجهاز منع فتح صفحة الصلاحية. استخدم أداة التثبيت المرفقة."
-                                    }
-                                }
-                                Hint("يلزم اختبار بدء التشغيل على الجهاز الفعلي. بعد انقطاع الكهرباء تعود المواقيت وحدها إذا حافظت الساعة على وقتها، وإلا طُلب تأكيدها.")
-                                startupError?.let { Text(it, color = Gold, fontSize = 18.sp) }
-                                val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-                                InfoRow("رقم النسخة", version)
-                                Hint("للتحديث حمّل أحدث نسخة من هذه الصفحة، وثبّتها فوق الحالية دون حذفها:")
-                                Text("github.com/zahmee/msajed-tv", color = Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            SettingsTab.SYSTEM -> SystemSettings(c, today, f) {
+                                c = it
+                                latText = "" // half-typed coordinates belong to the old settings
+                                lngText = ""
                             }
                         }
                     }
@@ -638,7 +632,7 @@ internal fun TextRow(
     placeholder: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val style = TextStyle(color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    val style = TextStyle(color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
     Row(
         Modifier
             .fillMaxWidth()
@@ -700,7 +694,7 @@ internal fun EditRow(
 
 /** Something to read, not to change: never takes the focus. */
 @Composable
-private fun InfoRow(label: String, value: String) {
+internal fun InfoRow(label: String, value: String) {
     Row(
         Modifier.fillMaxWidth().background(CardBg, rowShape).padding(horizontal = 22.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,

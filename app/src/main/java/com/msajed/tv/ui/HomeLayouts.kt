@@ -72,7 +72,7 @@ internal fun HomeLayout(
                                 Text("الأذان القادم", color = Gold, fontSize = 18.sp)
                                 Text("$name   ⁦${f.time(phase.nextAdhan)}⁩", color = Soft,
                                     fontSize = 35.sp, fontWeight = FontWeight.Bold)
-                                Text("بعد $remaining", color = Soft, fontSize = 21.sp)
+                                Text("بعد ${f.remaining(Duration.between(now, phase.nextAdhan), after = true)}", color = Soft, fontSize = 21.sp)
                             }
                         }
                         PrayerArcade(today, phase, cfg, f, arches = true, modifier = Modifier.weight(1.05f))

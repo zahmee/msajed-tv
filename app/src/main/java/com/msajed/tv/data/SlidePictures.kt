@@ -63,7 +63,7 @@ object SlidePictures {
     fun load(file: File): Bitmap? = BitmapFactory.decodeFile(file.path)
 
     /** Files just copied from a computer may not be in the system's list of pictures yet. */
-    private suspend fun scan(context: Context) {
+    internal suspend fun scan(context: Context) {
         val roots = buildSet {
             context.getExternalFilesDirs(null).filterNotNull().forEach { add(it.path.substringBefore("/Android/")) }
             if (Build.VERSION.SDK_INT >= 30) {
@@ -82,7 +82,10 @@ object SlidePictures {
         @Suppress("DEPRECATION") // still the only column that has the folder on Android 8 and 9
         val path = MediaStore.Images.Media.DATA
         return context.contentResolver.query(
-            all, arrayOf(MediaStore.Images.Media._ID), "$path LIKE ?", arrayOf("%/$FOLDER/%"), MediaStore.Images.Media.DISPLAY_NAME,
+            all, arrayOf(MediaStore.Images.Media._ID),
+            // The settings are carried in a picture of the same folder; it is not one to show.
+            "$path LIKE ? AND ${MediaStore.Images.Media.DISPLAY_NAME} NOT LIKE ?", arrayOf("%/$FOLDER/%", "${SettingsTransfer.NAME}%"),
+            MediaStore.Images.Media.DISPLAY_NAME,
         )?.use { c -> buildList { while (c.moveToNext()) add(ContentUris.withAppendedId(all, c.getLong(0))) } }.orEmpty()
     }
 

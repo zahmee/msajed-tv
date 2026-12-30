@@ -37,7 +37,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.tv.material3.MaterialTheme
 import com.msajed.tv.data.SettingsRepository
 import com.msajed.tv.data.SettingsSnapshot
 import com.msajed.tv.data.DeviceClock
@@ -46,6 +45,7 @@ import com.msajed.tv.domain.ClockAnchor
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.PhaseEngine
 import com.msajed.tv.domain.PrayerCalculator
+import com.msajed.tv.ui.AppTheme
 import com.msajed.tv.ui.ClockInvalidScreen
 import com.msajed.tv.ui.Formatters
 import com.msajed.tv.ui.MosqueScreen
@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
         val demoOffset = demoOffsetFrom(intent)
 
         setContent {
-            MaterialTheme {
+            AppTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     App(repo, demoOffset)
                 }

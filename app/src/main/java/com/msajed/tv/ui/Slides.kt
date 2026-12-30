@@ -107,7 +107,7 @@ private fun SlideLayout(slide: Slide, now: ZonedDateTime, today: DayTimes, phase
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 64.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
                 BasicText(
                     slide.text,
-                    style = TextStyle(color = Soft, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    style = TextStyle(color = Soft, fontFamily = AppFont, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         lineHeight = 1.5.em, lineBreak = LineBreak.Heading),
                     autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 68.sp, stepSize = 2.sp),
                 )

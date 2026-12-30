@@ -185,4 +185,42 @@ class PhaseEngineTest {
         // However long, they never cover the next adhan.
         assertTrue(phase(monday, 17, 36, c.copy(dayAdhkarMinutes = 200)) is ScreenPhase.PreAdhan)
     }
+
+    @Test fun restsAtNightUntilAnHourBeforeFajr() {
+        val c = cfg.copy(nightRestMinutes = 90) // Isha 19:10, Fajr 5:00
+        assertTrue(phase(monday, 20, 39, c) is ScreenPhase.Normal)
+        assertEquals(ScreenPhase.Rest(Prayer.FAJR, dayOf(monday).fajr.plusDays(1)), phase(monday, 20, 40, c))
+        assertTrue(phase(monday, 23, 59, c) is ScreenPhase.Rest)
+        assertEquals(ScreenPhase.Rest(Prayer.FAJR, dayOf(monday).fajr), phase(monday, 0, 0, c))
+        assertTrue(phase(monday, 3, 59, c) is ScreenPhase.Rest)
+        assertTrue(phase(monday, 4, 0, c) is ScreenPhase.Normal)
+        assertTrue(phase(monday, 10, 0, c) is ScreenPhase.Normal)
+        assertTrue(phase(monday, 23, 0) is ScreenPhase.Normal)
+    }
+
+    @Test fun nightRestNeverCoversTheIshaScreensAndMayStartAfterMidnight() {
+        val c = cfg.copy(nightRestMinutes = 30, postPrayerAdhkarMinutes = 10) // prayer to 19:50, adhkar to 20:00
+        assertTrue(phase(monday, 19, 45, c) is ScreenPhase.InPrayer)
+        assertTrue(phase(monday, 19, 55, c) is ScreenPhase.AfterPrayer)
+        assertTrue(phase(monday, 20, 0, c) is ScreenPhase.Rest)
+        // Isha at 22:00 and 240 minutes: the rest begins at 2:00 of the next day.
+        val late = dayOf(monday).let { it.copy(isha = it.isha.withHour(22).withMinute(0)) }
+        fun at(h: Int, m: Int) = PhaseEngine.phaseAt(late.fajr.withHour(h).withMinute(m), late, late.fajr.plusDays(1), cfg.copy(nightRestMinutes = 240))
+        assertTrue(at(23, 59) is ScreenPhase.Normal)
+        assertTrue(at(1, 59) is ScreenPhase.Normal)
+        assertTrue(at(2, 0) is ScreenPhase.Rest)
+    }
+
+    @Test fun restsInTheMorningExceptOnFridayAndEid() {
+        val c = cfg.copy(morningRestMinutes = 30) // sunrise 6:20, Dhuhr 12:00
+        assertTrue(phase(monday, 6, 49, c) is ScreenPhase.Normal)
+        assertEquals(ScreenPhase.Rest(Prayer.DHUHR, dayOf(monday).dhuhr), phase(monday, 6, 50, c))
+        assertTrue(phase(monday, 10, 59, c) is ScreenPhase.Rest)
+        assertTrue(phase(monday, 11, 0, c) is ScreenPhase.Normal)
+        assertTrue(phase(monday, 14, 30, c) is ScreenPhase.Normal)
+        assertTrue(phase(friday, 9, 0, c) is ScreenPhase.Normal)
+        val eid = cfg.hijri.monthStart(HijriMonth(1448, 10))!!
+        assertTrue(phase(eid, 9, 0, c) is ScreenPhase.Normal)
+        assertTrue(phase(eid.plusDays(if (eid.plusDays(1).dayOfWeek == java.time.DayOfWeek.FRIDAY) 2L else 1L), 9, 0, c) is ScreenPhase.Rest)
+    }
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.os.Build
 import android.util.Log
+import com.msajed.tv.data.HomeScreen
 
 /**
  * Brings the display back after a power cut.
@@ -15,6 +16,7 @@ import android.util.Log
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (HomeScreen.isOurs(context)) return // the system has opened it already; a second one would lie over it
         if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(context)) {
             Log.w("MsajedBoot", "Auto-start permission missing; open the app and complete setup")
             return

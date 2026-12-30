@@ -51,7 +51,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.5.0, versionCode 5)
+## Implemented (v0.6.0, versionCode 6)
 - Five persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger).
   Settings > look > display style previews the actual layout. Existing saved choices are retained, with CLASSIC as the fallback.
 - Tester builds: `dist/` (git-ignored) holds the signed release APK and its Arabic instructions, `Msajed-TV-<version>.apk`.
@@ -87,6 +87,17 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   the bar, and never says "tomorrow" on 29 Ramadan; `Announcement.fullScreen` (`;FULL` in the saved line) and the pictures of
   `data/SlidePictures.kt` take turns with the home screen (`ui/Slides.kt`). Pictures are copied from any folder named `Msajed`
   (device or USB, through MediaStore; TVs have no file picker) into `filesDir/slides`; checked with a virtual USB disk on the emulator
+- 0.6.0: `ScreenPhase.Rest` (dark screen with a small moving clock, N minutes after the adhan of Isha and after sunrise, until an hour
+  before the next adhan; never on Friday or Eid mornings; off by default). Iqama countdown red in the last 90 s (`Alert`), optional
+  sound at 60 s (`ui/Chime.kt`, computed, no file). `Reminder.Duha` / `Reminder.Night` in the bar (off by default)
+- Font: Noto Naskh Arabic bundled in `res/font`, applied by `AppTheme`; `BasicText` and `BasicTextField` need `AppFont` explicitly.
+  A `Text` with its own style must start from `LocalTextStyle.current`. The look equals the emulator's system font, so layouts did not move
+- Settings transfer (`data/SettingsTransfer.kt`, settings > system): `SettingsRepository.encode/decode` inside a private PNG chunk
+  (`domain/SettingsPicture.kt`), in `Pictures/Msajed` of the USB stick or else of the device. A picture because apps may not read other
+  files of a stick and TVs have no file picker. Restoring only fills the draft; the user presses Save. The clock keys never travel.
+  A new setting must be added to `put`, `toConfig`, `withinLimits` and the `everything` test. Saving needs API 29
+- Home screen mode (`data/HomeScreen.kt`): activity-alias `HomeScreenActivity`, disabled until chosen. Google TV refuses (its launcher
+  has priority > 0; `isLocked` says so at once). Checked on the emulator with the Google launcher disabled: HOME and a reboot open the app
 - Weak or disputed adhkar are left out on purpose; the list with reasons is in `docs/texts-review.md`. Don't add them without asking
 - Texts: every one compared with its source on 2026-12-30, `docs/texts-review.md` (not a scholar's approval; don't claim it is)
 - Version number and update page address: settings > system
@@ -122,7 +133,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 95 unit tests (clock trust, announcements, reminders, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
+- 104 unit tests (clock trust, announcements, reminders, settings transfer, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
   overlap precedence, phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, remaining-time wording)
 
@@ -149,17 +160,16 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - `MainActivity` keeps screen on, RTL, 1-second ticker
 
 ## Roadmap (next steps)
-Feature backlog: `docs/features-backlog.md`. Phases 1 and 2 are implemented; phase 3 (operation) is next, as 0.6.0.
+Feature backlog: `docs/features-backlog.md`. All three phases are implemented (0.3.0 to 0.6.0).
 It lists what can be reused from Ahmed's phone app `D:\new project\tasbih` (offline Saudi places, Hijri month
 corrections, Hisn al-Muslim texts, fonts). Our prayer times equal that app's exactly for the same coordinates
 (26 cities, 2026-2028), so the calculation needs no change.
 1. A scholar's review of the displayed texts
-2. Ramadan taraweeh display, night dimming between Isha and Fajr
+2. Ramadan taraweeh display
 3. Real banner/icon artwork
-4. Bundled Arabic font (open license) for consistent rendering
-5. Optional USB GPS receiver for offline time + location
-6. Backend sync (when any connection is available, e.g. phone hotspot): content, iqama times, announcements; later central multi-mosque dashboard
-7. Admin phone app configuring the screen over local network (no internet)
+4. Optional USB GPS receiver for offline time + location
+5. Backend sync (when any connection is available, e.g. phone hotspot): content, iqama times, announcements; later central multi-mosque dashboard
+6. Admin phone app configuring the screen over local network (no internet)
 
 ## Decisions from Ahmed
 - Landscape screens. Adhan is visual only.

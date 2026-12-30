@@ -28,6 +28,8 @@ class FormattersTest {
         assertEquals("ساعة و3 دقائق", left(63 * 60))
         assertEquals("ساعتان و15 دقيقة", left((2 * 60 + 15) * 60))
         assertEquals("11 ساعة", left(11 * 3600))
+        assertEquals("ساعتين ودقيقتين", f.remaining(Duration.ofMinutes(122), after = true))
+        assertEquals("ثانيتين", f.remaining(Duration.ofSeconds(2), after = true))
     }
 
     @Test fun hijriDateFollowsTheCalendar() {

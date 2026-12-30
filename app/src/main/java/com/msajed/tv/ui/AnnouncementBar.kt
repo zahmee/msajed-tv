@@ -76,6 +76,8 @@ internal fun WithAnnouncements(
 private fun Reminder.text(f: Formatters): String = when (this) {
     is Reminder.EidPrayer -> "صلاة عيد ${if (adha) "الأضحى" else "الفطر"} " +
         when (daysLeft) { 0 -> "اليوم "; 1 -> "غداً "; else -> "" } + "الساعة ${f.timeOfDay(at.toLocalTime())}"
+    is Reminder.Duha -> "وقت صلاة الضحى من ${f.timeOfDay(from.toLocalTime())} إلى ${f.timeOfDay(to.toLocalTime())}"
+    is Reminder.Night -> "منتصف الليل ${f.timeOfDay(middle.toLocalTime())}، ويبدأ الثلث الأخير ${f.timeOfDay(lastThird.toLocalTime())}"
     is Reminder.Fasting -> when (day) {
         FastingDay.ARAFAH -> "غداً يوم عرفة، وصيامه لغير الحاج يكفّر السنة الماضية والباقية (رواه مسلم ١١٦٢)"
         FastingDay.ASHURA -> "غداً يوم عاشوراء، وصيامه يكفّر السنة الماضية (رواه مسلم ١١٦٢)"

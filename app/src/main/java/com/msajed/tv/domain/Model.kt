@@ -123,6 +123,14 @@ data class MosqueConfig(
     /** How long the home screen stays before the next full-screen message or picture, and how long that one does. */
     val homeSeconds: Int = 60,
     val slideSeconds: Int = 15,
+    /** The bar shows the times of Duha in the morning, of midnight and of the last third of the night after Isha. */
+    val extraTimes: Boolean = false,
+    /** A dark screen while the mosque is empty, from this many minutes after the adhan of Isha. 0 = off. */
+    val nightRestMinutes: Int = 0,
+    /** The same from this many minutes after sunrise. 0 = off. */
+    val morningRestMinutes: Int = 0,
+    /** A short sound a minute before the iqama: phones off. */
+    val phoneChime: Boolean = false,
 ) {
     val hijri: HijriCalendar get() = HijriCalendar(hijriOffsetDays, monthCorrections)
 
@@ -140,6 +148,25 @@ data class MosqueConfig(
         val fixed = iqamaFixed[p]?.let { day.date.atTime(it).atZone(adhan.zone) }
         return if (fixed != null && fixed.isAfter(adhan)) fixed else adhan.plusMinutes(iqamaOf(p).toLong())
     }
+
+    /** For settings that come from a file: the limits of the settings screen. */
+    fun withinLimits() = copy(
+        iqamaMinutes = iqamaMinutes.mapValues { it.value.coerceIn(1, 60) },
+        iqamaFixed = iqamaFixed.mapValues { (p, time) -> time.coerceIn(fixedIqamaRange(p)) },
+        jumuahMinutes = jumuahMinutes.coerceIn(10, 90),
+        preAdhanMinutes = preAdhanMinutes.coerceIn(0, 30),
+        prayerMinutes = prayerMinutes.mapValues { it.value.coerceIn(5, 60) },
+        jumuahPrayerMinutes = jumuahPrayerMinutes.coerceIn(5, 60),
+        postPrayerAdhkarMinutes = postPrayerAdhkarMinutes.coerceIn(0, 30),
+        dayAdhkarMinutes = dayAdhkarMinutes.coerceIn(0, 60),
+        adjustments = adjustments.mapValues { it.value.coerceIn(-15, 15) },
+        hijriOffsetDays = hijriOffsetDays.coerceIn(-2, 2),
+        eidPrayerMinutes = eidPrayerMinutes.coerceIn(0, 90),
+        homeSeconds = homeSeconds.coerceIn(10, 600),
+        slideSeconds = slideSeconds.coerceIn(5, 120),
+        nightRestMinutes = nightRestMinutes.coerceIn(0, 240),
+        morningRestMinutes = morningRestMinutes.coerceIn(0, 180),
+    )
 
     companion object {
         const val DEFAULT_PRAYER_MINUTES = 20

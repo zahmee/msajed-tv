@@ -67,15 +67,16 @@ class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = Hi
 
     /**
      * Time left on the main screen, in words: whole minutes (rounded up) so nothing ticks every
-     * second; seconds appear only in the last minute.
+     * second; seconds appear only in the last minute. [after]: the words follow "بعد".
      */
-    fun remaining(d: Duration): String {
+    fun remaining(d: Duration, after: Boolean = false): String {
+        val two = if (after) "تين" else "تان"
         val total = (d.seconds + if (d.nano > 0) 1 else 0).coerceAtLeast(0)
-        if (total < 60) return counted(total.toInt(), "ثانية", "ثانيتان", "ثوانٍ", "ثانية")
+        if (total < 60) return counted(total.toInt(), "ثانية", "ثاني$two", "ثوانٍ", "ثانية")
         val minutes = ((total + 59) / 60).toInt()
         val parts = listOfNotNull(
-            (minutes / 60).takeIf { it > 0 }?.let { counted(it, "ساعة", "ساعتان", "ساعات", "ساعة") },
-            (minutes % 60).takeIf { it > 0 }?.let { counted(it, "دقيقة", "دقيقتان", "دقائق", "دقيقة") },
+            (minutes / 60).takeIf { it > 0 }?.let { counted(it, "ساعة", "ساع$two", "ساعات", "ساعة") },
+            (minutes % 60).takeIf { it > 0 }?.let { counted(it, "دقيقة", "دقيق$two", "دقائق", "دقيقة") },
         )
         return parts.joinToString(" و")
     }

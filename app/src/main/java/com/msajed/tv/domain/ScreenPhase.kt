@@ -29,9 +29,14 @@ sealed interface ScreenPhase {
 
     /** Optional morning adhkar (after Fajr) or evening adhkar (after Asr). */
     data class DayAdhkar(val morning: Boolean, val endsAt: ZonedDateTime) : ScreenPhase
+
+    /** Optional: nobody is in the mosque. Dark, with a small dim clock. */
+    data class Rest(val next: Prayer, val nextAdhan: ZonedDateTime) : ScreenPhase
 }
 
 object PhaseEngine {
+    /** People come early: the screen is back this long before the adhan. */
+    private const val REST_ENDS_MINUTES_BEFORE = 60L
 
     fun phaseAt(
         now: ZonedDateTime,
@@ -72,12 +77,20 @@ object PhaseEngine {
                 if (now.inRange(adhkarEnd, dayAdhkarEnd)) return ScreenPhase.DayAdhkar(p == Prayer.FAJR, dayAdhkarEnd)
             }
         }
-        val next = Prayer.entries.firstOrNull { today.adhanOf(it).isAfter(now) }
-        return if (next != null) {
-            ScreenPhase.Normal(next, today.adhanOf(next))
-        } else {
-            ScreenPhase.Normal(Prayer.FAJR, tomorrowFajr)
-        }
+        val later = Prayer.entries.firstOrNull { today.adhanOf(it).isAfter(now) }
+        val next = later ?: Prayer.FAJR
+        val nextAdhan = if (later != null) today.adhanOf(later) else tomorrowFajr
+        return if (isResting(now, today, nextAdhan, cfg)) ScreenPhase.Rest(next, nextAdhan) else ScreenPhase.Normal(next, nextAdhan)
+    }
+
+    private fun isResting(now: ZonedDateTime, today: DayTimes, nextAdhan: ZonedDateTime, cfg: MosqueConfig): Boolean {
+        if (!now.isBefore(nextAdhan.minusMinutes(REST_ENDS_MINUTES_BEFORE))) return false
+        // After midnight the night began with yesterday's Isha, at nearly the same hour as today's.
+        val isha = if (now.isBefore(today.fajr)) today.isha.minusDays(1) else today.isha
+        if (cfg.nightRestMinutes > 0 && !now.isBefore(isha.plusMinutes(cfg.nightRestMinutes.toLong()))) return true
+        // On Friday people come from the early morning on, and on Eid the prayer is after sunrise.
+        return cfg.morningRestMinutes > 0 && !today.isFriday && !Reminders.isEid(today.date, cfg.hijri) &&
+            now.inRange(today.sunrise.plusMinutes(cfg.morningRestMinutes.toLong()), today.dhuhr)
     }
 
     /** A wall clock earlier than this means the device lost its time (no RTC, no network). */

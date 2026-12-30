@@ -77,4 +77,26 @@ class RemindersTest {
         assertNull(eid(arafah, 10, moved))
         assertEquals(1, eid(arafah.plusDays(1), 10, moved)!!.daysLeft)
     }
+
+    @Test fun duhaAndTheNightAreCountedFromTheirEnds() {
+        val c = MosqueConfig(extraTimes = true)
+        val date = LocalDate.of(2026, 12, 30)
+        val today = PrayerCalculator.compute(date, c)
+        val fajr = PrayerCalculator.compute(date.plusDays(1), c).fajr
+        assertEquals(listOf(Reminder.Duha(today.sunrise.plusMinutes(15), today.dhuhr.minusMinutes(10))), at(date, 9, c = c))
+        assertTrue(at(date, 6, 30, c).isEmpty())  // before sunrise
+        assertTrue(at(date, 12, 20, c).isEmpty()) // the sun is overhead
+        assertTrue(at(date, 15, 0, c).isEmpty())
+        val night = at(date, 20, c = c).single() as Reminder.Night
+        assertEquals(java.time.Duration.between(today.maghrib, night.middle), java.time.Duration.between(night.middle, fajr))
+        assertEquals(java.time.Duration.between(today.maghrib, night.lastThird).seconds, 2 * java.time.Duration.between(night.lastThird, fajr).seconds)
+        assertEquals(listOf(night), at(date.plusDays(1), 2, c = c)) // the same night after midnight
+    }
+
+    @Test fun eidDaysOfBothFeasts() {
+        for (year in 1448..1452) {
+            assertTrue(Reminders.isEid(day(year, 10, 1), hijri) && Reminders.isEid(day(year, 12, 10), hijri))
+            assertFalse(Reminders.isEid(day(year, 10, 2), hijri) || Reminders.isEid(day(year, 12, 9), hijri) || Reminders.isEid(day(year, 9, 29), hijri))
+        }
+    }
 }

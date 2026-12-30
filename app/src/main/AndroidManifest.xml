@@ -13,9 +13,17 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Setup only: "detect location" button. Coarse (~2 km) is plenty for prayer times. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Asked for only when pictures are brought from the Msajed folder. -->
+    <!-- Asked for only when pictures or saved settings are brought from a USB stick or the device. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+    <!-- To see whether the device lets another app be its home screen. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -38,6 +46,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Off until chosen in the settings (HomeScreen.kt): the same display as the home screen of the device. -->
+        <activity-alias
+            android:name=".HomeScreenActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Relaunch after power loss. Behaviour must be verified on the target device:
              Android 10+ restricts background activity starts. -->

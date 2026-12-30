@@ -20,14 +20,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.msajed.tv.data.Content
 import com.msajed.tv.data.ContentItem
@@ -38,6 +41,10 @@ import kotlinx.coroutines.delay
 import java.io.File
 import java.time.Duration
 import java.time.ZonedDateTime
+
+/** The countdown to the iqama turns red, and the sound for the phones is heard. */
+private val LAST_MOMENTS = Duration.ofSeconds(90)
+private val PHONES_OFF = Duration.ofSeconds(60)
 
 @Composable
 fun MosqueScreen(
@@ -65,13 +72,25 @@ fun MosqueScreen(
                     items = Content.preAdhan,
                 )
                 is ScreenPhase.Adhan -> AdhanLayout(today.nameOf(phase.prayer))
-                is ScreenPhase.IqamaCountdown -> WithAnnouncements(now, today, cfg, f) {
-                    MessageLayout(
-                        now, f,
-                        title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
-                        countdown = Duration.between(now, phase.iqamaAt),
-                        items = Content.betweenAdhanAndIqama,
-                    )
+                is ScreenPhase.IqamaCountdown -> {
+                    val left = Duration.between(now, phase.iqamaAt)
+                    val lifecycle = LocalLifecycleOwner.current.lifecycle
+                    if (cfg.phoneChime) LaunchedEffect(phase.iqamaAt) {
+                        val wait = left.minus(PHONES_OFF).toMillis()
+                        if (wait >= 0) { // otherwise the app was opened after that moment
+                            delay(wait)
+                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) playChime() // not over another app
+                        }
+                    }
+                    WithAnnouncements(now, today, cfg, f) {
+                        MessageLayout(
+                            now, f,
+                            title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
+                            countdown = left,
+                            items = Content.betweenAdhanAndIqama,
+                            countdownColor = if (left <= LAST_MOMENTS) Alert else Gold,
+                        )
+                    }
                 }
                 is ScreenPhase.Khutbah -> KhutbahLayout(now, f)
                 is ScreenPhase.InPrayer -> InPrayerLayout(now, f)
@@ -87,6 +106,7 @@ fun MosqueScreen(
                     countdown = null,
                     items = remember(phase.morning) { Content.dayAdhkar(phase.morning) },
                 )
+                is ScreenPhase.Rest -> RestLayout(now, today, phase, f)
             }
         }
     }
@@ -111,6 +131,7 @@ private fun MessageLayout(
     title: String,
     countdown: Duration?,
     items: List<ContentItem>,
+    countdownColor: Color = Gold,
 ) {
     var index by remember(items) { mutableIntStateOf(0) }
     LaunchedEffect(items) {
@@ -127,7 +148,7 @@ private fun MessageLayout(
         Text(title, color = Soft, fontSize = 36.sp)
         if (countdown != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(f.countdown(countdown), color = Gold, fontSize = 120.sp, fontWeight = FontWeight.Bold)
+                Text(f.countdown(countdown), color = countdownColor, fontSize = 120.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (countdown.toHours() > 0) "ساعة : دقيقة : ثانية" else "دقيقة : ثانية",
                     color = Soft.copy(alpha = .5f), fontSize = 16.sp,
@@ -140,7 +161,7 @@ private fun MessageLayout(
                     // A surah shown verse by verse gets smaller letters, not two screens.
                     val long = it.text.count { c -> c == '\n' } > 4
                     Text(it.text, color = Soft, fontSize = (if (long) 28 else 32).sp, textAlign = TextAlign.Center,
-                        lineHeight = (if (long) 44 else 50).sp, style = TextStyle(lineBreak = LineBreak.Heading))
+                        lineHeight = (if (long) 44 else 50).sp, style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading))
                     if (it.note.isNotBlank()) Text(it.note, color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     if (it.source.isNotBlank()) {
                         Text(it.source, color = Soft.copy(alpha = .6f), fontSize = 16.sp)
@@ -183,6 +204,21 @@ private fun InPrayerLayout(now: ZonedDateTime, f: Formatters) {
     // Dimmed, nothing but the clock — avoids distracting worshippers.
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Text(f.clock(now), color = Color.White.copy(alpha = .55f), fontSize = 190.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Nobody is there. The clock moves every five minutes, so that it leaves no mark on the screen over the months. */
+@Composable
+private fun RestLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase.Rest, f: Formatters) {
+    val place = (now.toEpochSecond() / 300 * 7 % 25).toInt()
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).padding(32.dp),
+        contentAlignment = BiasAlignment((place % 5 - 2) * .5f, (place / 5 - 2) * .5f),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(f.clock(now), color = Color.White.copy(alpha = .4f), fontSize = 72.sp, fontWeight = FontWeight.Bold)
+            Text("أذان ${today.nameOf(phase.next)} ${f.time(phase.nextAdhan)}", color = Color.White.copy(alpha = .35f), fontSize = 22.sp)
+        }
     }
 }
 

@@ -139,4 +139,41 @@ class SettingsRepositoryTest {
         assertEquals(confirmation, snapshot.clockAnchor)
         assertEquals(lastGood, snapshot.lastGoodClock)
     }
+
+    private val everything = MosqueConfig(
+        mosqueName = "جامع = \\ الهدى\\n", cityName = "النرجس، الرياض", latitude = 24.8231, longitude = 46.6652,
+        iqamaMinutes = Prayer.entries.associateWith { 11 + it.ordinal }, iqamaFixed = mapOf(Prayer.FAJR to LocalTime.of(5, 35)),
+        jumuahMinutes = 41, preAdhanMinutes = 7, prayerMinutes = Prayer.entries.associateWith { 12 + it.ordinal }, jumuahPrayerMinutes = 13,
+        postPrayerAdhkarMinutes = 6, dayAdhkarMinutes = 10, adjustments = Prayer.entries.associateWith { it.ordinal - 2 }, hijriOffsetDays = -1,
+        monthCorrections = mapOf(HijriMonth(1448, 9) to -1), useArabicDigits = false, displayStyle = DisplayStyle.RIWAQ,
+        hijriStyle = DateStyle.NUMBERS, gregorianStyle = DateStyle.NAME_AND_NUMBER, textPercents = HeaderText.entries.associateWith { 80 + 10 * it.ordinal },
+        announcements = listOf(Announcement("درس | بعد العصر"), Announcement("شريحة", AnnouncementDays.Hijri(9, 1, 30), fullScreen = true)),
+        fastingReminders = true, eidPrayerMinutes = 20, homeSeconds = 90, slideSeconds = 25,
+        extraTimes = true, nightRestMinutes = 120, morningRestMinutes = 45, phoneChime = true,
+    )
+
+    @Test fun everySettingSurvivesStorageAndTheWayToAnotherDevice() = runBlocking {
+        val store = MemoryStore()
+        SettingsRepository(store).save(everything)
+        assertEquals(everything, SettingsRepository(store).snapshot.first().config)
+        assertEquals(everything, SettingsRepository.decode(SettingsRepository.encode(everything)))
+        assertFalse(SettingsRepository.encode(everything).contains("clock"))
+        assertEquals(MosqueConfig().displayStyle, SettingsRepository.decode(SettingsRepository.encode(MosqueConfig()))!!.displayStyle)
+    }
+
+    @Test fun strangeTextIsRefusedAndWildNumbersAreLimited() {
+        val text = SettingsRepository.encode(everything)
+        assertNull(SettingsRepository.decode(""))
+        assertNull(SettingsRepository.decode("hello"))
+        assertNull(SettingsRepository.decode("bconfigured=false"))
+        assertNull(SettingsRepository.decode(text.replace("dlat=24.8231", "dlat=NaN")))
+        assertNull(SettingsRepository.decode(text.replace("dlat=24.8231", "dlat=51.5")))
+        assertNull(SettingsRepository.decode(text.replace("ihome_seconds=90", "shome_seconds=90")))
+        val wild = SettingsRepository.decode(text.replace("ihome_seconds=90", "ihome_seconds=-5").replace("iiqama_ASR=13", "iiqama_ASR=9999") + "\nifrom_the_future=3")!!
+        assertEquals(10, wild.homeSeconds)
+        assertEquals(60, wild.iqamaOf(Prayer.ASR))
+        // The limits must not change anything that the settings screen itself allows.
+        assertEquals(everything, everything.withinLimits())
+        assertEquals(MosqueConfig(), MosqueConfig().withinLimits())
+    }
 }
