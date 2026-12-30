@@ -132,8 +132,15 @@ data class MosqueConfig(
     val nightRestMinutes: Int = 0,
     /** The same from this many minutes after sunrise. 0 = off. */
     val morningRestMinutes: Int = 0,
+    /** What the dark screen shows besides the clock: the next adhan, and the day with its Hijri date. */
+    val restShowsNext: Boolean = true,
+    val restShowsDate: Boolean = true,
     /** A short sound a minute before the iqama: phones off. */
     val phoneChime: Boolean = false,
+    /** The bar at the bottom that fills, from blue to red, until the next adhan. */
+    val approachBar: Boolean = true,
+    /** Moves the picture a little every few minutes, against burn-in. */
+    val pixelShift: Boolean = true,
 ) {
     val hijri: HijriCalendar get() = HijriCalendar(hijriOffsetDays, monthCorrections)
 

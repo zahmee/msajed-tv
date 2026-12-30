@@ -128,7 +128,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             this[EXTRA_TIMES] = c.extraTimes
             this[NIGHT_REST] = c.nightRestMinutes
             this[MORNING_REST] = c.morningRestMinutes
+            this[REST_NEXT] = c.restShowsNext
+            this[REST_DATE] = c.restShowsDate
             this[PHONE_CHIME] = c.phoneChime
+            this[APPROACH_BAR] = c.approachBar
+            this[PIXEL_SHIFT] = c.pixelShift
             this[HIJRI_OFFSET] = c.hijriOffsetDays
             this[MONTH_CORRECTIONS] = c.monthCorrections.filterValues { it != 0 }
                 .entries.joinToString(",") { "${it.key.key}:${it.value}" }
@@ -167,7 +171,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 extraTimes = this[EXTRA_TIMES] ?: d.extraTimes,
                 nightRestMinutes = this[NIGHT_REST] ?: d.nightRestMinutes,
                 morningRestMinutes = this[MORNING_REST] ?: d.morningRestMinutes,
+                restShowsNext = this[REST_NEXT] ?: d.restShowsNext,
+                restShowsDate = this[REST_DATE] ?: d.restShowsDate,
                 phoneChime = this[PHONE_CHIME] ?: d.phoneChime,
+                approachBar = this[APPROACH_BAR] ?: d.approachBar,
+                pixelShift = this[PIXEL_SHIFT] ?: d.pixelShift,
                 hijriOffsetDays = this[HIJRI_OFFSET] ?: d.hijriOffsetDays,
                 monthCorrections = this[MONTH_CORRECTIONS].orEmpty().split(',').mapNotNull { entry ->
                     val month = HijriMonth.fromKey(entry.substringBefore(':')) ?: return@mapNotNull null
@@ -205,7 +213,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val EXTRA_TIMES = booleanPreferencesKey("extra_times")
         private val NIGHT_REST = intPreferencesKey("night_rest_minutes")
         private val MORNING_REST = intPreferencesKey("morning_rest_minutes")
+        private val REST_NEXT = booleanPreferencesKey("rest_shows_next")
+        private val REST_DATE = booleanPreferencesKey("rest_shows_date")
         private val PHONE_CHIME = booleanPreferencesKey("phone_chime")
+        private val APPROACH_BAR = booleanPreferencesKey("approach_bar")
+        private val PIXEL_SHIFT = booleanPreferencesKey("pixel_shift")
         private val HIJRI_OFFSET = intPreferencesKey("hijri_offset_days")
         private val ARABIC_DIGITS = booleanPreferencesKey("arabic_digits")
         private val DISPLAY_STYLE = stringPreferencesKey("display_style")

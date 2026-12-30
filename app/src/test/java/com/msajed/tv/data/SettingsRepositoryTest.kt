@@ -150,6 +150,7 @@ class SettingsRepositoryTest {
         announcements = listOf(Announcement("درس | بعد العصر"), Announcement("شريحة", AnnouncementDays.Hijri(9, 1, 30), fullScreen = true)),
         fastingReminders = true, eidPrayerMinutes = 20, homeSeconds = 90, slideSeconds = 25,
         extraTimes = true, nightRestMinutes = 120, morningRestMinutes = 45, phoneChime = true,
+        restShowsNext = false, restShowsDate = false, approachBar = false, pixelShift = false,
     )
 
     @Test fun everySettingSurvivesStorageAndTheWayToAnotherDevice() = runBlocking {

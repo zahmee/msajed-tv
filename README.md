@@ -42,7 +42,7 @@
 
 ٦. **بعد الصلاة:** أذكار ما بعد الصلاة كاملة بمراجعها، ثم أذكار الصباح بعد الفجر وأذكار المساء بعد العصر، لمن يفعّلها. وبعدها تعود الشاشة الرئيسية.
 
-وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا. ويمكن تعتيم الشاشة وقت خلو المسجد، ليلًا وبعد الشروق، فتعود وحدها قبل الأذان بساعة.
+وليوم الجمعة شاشة خاصة بالخطبة، وفي رمضان يتأخر العشاء نصف ساعة تلقائيًا. ويمكن تعتيم الشاشة وقت خلو المسجد، ليلًا وبعد الشروق، فتعود وحدها قبل الأذان بساعة. تعرض وقتها الساعة والأذان القادم والتاريخ بضوء خافت، وتتنقل في الشاشة.
 
 <table>
   <tr>
@@ -72,6 +72,7 @@
 - أذكار الصباح والمساء بمراجعها، واستُبعد منها ما ضُعّف أو اختُلف فيه.
 - تذكير بصيام الغد من عصر اليوم السابق: الاثنين والخميس، والأيام البيض، وعرفة، وعاشوراء، وستة شوال.
 - وقت صلاة العيد في الشريط قبيل العيدين، ووقت الضحى ومنتصف الليل وثلثه الأخير.
+- شريط أسفل الشاشة يمتلئ حتى الأذان القادم، ويتدرج من الأزرق إلى الأحمر كلما اقترب.
 - يحمرّ عداد الإقامة في آخر ٩٠ ثانية، مع صوت قصير اختياري لإغلاق الجوال.
 
 <table>
@@ -98,6 +99,7 @@
 
 **الاعتمادية**
 
+- حركة خفيفة للصورة كل عدة دقائق تقلل احتراق البكسلات.
 - يعود وحده بعد انقطاع الكهرباء، إذا مُنح صلاحية التشغيل التلقائي.
 - يعمل كشاشة رئيسية للجهاز، في الأجهزة التي تسمح بذلك.
 - تُنقل إعداداته إلى جهاز آخر بذاكرة فلاش، دون إنترنت.
@@ -114,6 +116,15 @@
   <tr>
     <td align="center"><img src="docs/images/design-riwaq.jpg" alt="تصميم الرواق" width="400"><br>الرواق</td>
     <td align="center"><img src="docs/images/design-zellij.jpg" alt="تصميم الزليج" width="400"><br>الزليج</td>
+  </tr>
+</table>
+
+### الشريط والتعتيم
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/approach-bar.jpg" alt="شريط من الأزرق إلى الأحمر أسفل الشاشة" width="400"><br>شريط الوقت المتبقي للأذان</td>
+    <td align="center"><img src="docs/images/screen-rest.jpg" alt="شاشة سوداء فيها ساعة وأذان قادم وتاريخ بضوء خافت" width="400"><br>التعتيم وقت خلو المسجد</td>
   </tr>
 </table>
 
@@ -208,7 +219,7 @@ It is made for mosques in Saudi Arabia: times are calculated on the device with 
 | Waiting for the iqama | Countdown with rotating texts |
 | Prayer | Black screen with a dim clock |
 | After the prayer | Optional full set of adhkar with references, morning adhkar after Fajr and evening adhkar after Asr, then back to normal |
-| Empty mosque | Optional dark screen with a dim clock, at night and after sunrise, until an hour before the adhan |
+| Empty mosque | Optional dark screen at night and after sunrise, until an hour before the adhan: a dim clock, the next adhan and the date, moving around |
 
 Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 
@@ -221,6 +232,8 @@ Friday has its own khutbah screen, and Isha moves 30 minutes later in Ramadan.
 - Up to ten messages, in a bar or full screen, each shown daily, on one weekday, or on a Hijri date every year
 - Up to 30 pictures, brought from a folder named `Msajed` on a USB drive or the device, taking turns with the home screen
 - Optional reminders of recommended fasts, the Eid prayer, and the times of Duha, midnight and the last third of the night
+- Bar that fills until the next adhan and turns from blue to red as it comes near
+- Small shift of the picture every few minutes against burn-in
 - Red countdown in the last 90 seconds before the iqama, with an optional short sound for phones
 - Settings carried to another device on a USB drive
 - Can be the home screen of the device, where the device allows it

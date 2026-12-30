@@ -1,6 +1,7 @@
 package com.msajed.tv.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,8 +37,10 @@ import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.msajed.tv.data.Content
 import com.msajed.tv.data.ContentItem
+import com.msajed.tv.domain.Approach
 import com.msajed.tv.domain.DayTimes
 import com.msajed.tv.domain.MosqueConfig
+import com.msajed.tv.domain.ScreenCare
 import com.msajed.tv.domain.ScreenPhase
 import kotlinx.coroutines.delay
 import java.io.File
@@ -56,7 +61,9 @@ fun MosqueScreen(
     zoneWarning: Boolean = false,
     pictures: List<File> = emptyList(),
 ) {
+    val shift = if (cfg.pixelShift) ScreenCare.shift(now.toEpochSecond() / 60) else 0 to 0
     DisplayTheme(cfg.displayStyle) {
+    CompositionLocalProvider(LocalShift provides shift) {
     Box(Modifier.fillMaxSize().background(Bg)) {
         AnimatedContent(
             targetState = phase,
@@ -65,12 +72,17 @@ fun MosqueScreen(
         ) { phase ->
             when (phase) {
                 is ScreenPhase.Normal -> HomeLayout(now, today, phase, cfg, f, zoneWarning, pictures)
-                is ScreenPhase.PreAdhan -> MessageLayout(
-                    now, f,
-                    title = "اقترب أذان صلاة ${today.nameOf(phase.prayer)}",
-                    countdown = Duration.between(now, phase.adhanAt),
-                    items = Content.preAdhan,
-                )
+                is ScreenPhase.PreAdhan -> {
+                    val approach = if (cfg.approachBar) Approach.at(now, today, phase.prayer, phase.adhanAt) else null
+                    WithBars(now, today, cfg, f, approach, announcements = false) {
+                        MessageLayout(
+                            now, f,
+                            title = "اقترب أذان صلاة ${today.nameOf(phase.prayer)}",
+                            countdown = Duration.between(now, phase.adhanAt),
+                            items = Content.preAdhan,
+                        )
+                    }
+                }
                 is ScreenPhase.Adhan -> AdhanLayout(today.nameOf(phase.prayer))
                 is ScreenPhase.IqamaCountdown -> {
                     val left = Duration.between(now, phase.iqamaAt)
@@ -82,7 +94,7 @@ fun MosqueScreen(
                             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) playChime() // not over another app
                         }
                     }
-                    WithAnnouncements(now, today, cfg, f) {
+                    WithBars(now, today, cfg, f) {
                         MessageLayout(
                             now, f,
                             title = "الإقامة لصلاة ${today.nameOf(phase.prayer)} بعد",
@@ -106,9 +118,10 @@ fun MosqueScreen(
                     countdown = null,
                     items = remember(phase.morning) { Content.dayAdhkar(phase.morning) },
                 )
-                is ScreenPhase.Rest -> RestLayout(now, today, phase, f)
+                is ScreenPhase.Rest -> RestLayout(now, today, phase, cfg, f)
             }
         }
+    }
     }
     }
 }
@@ -141,7 +154,7 @@ private fun MessageLayout(
         }
     }
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        Modifier.fillMaxSize().drift().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -188,7 +201,7 @@ private fun AdhanLayout(prayerName: String) {
 @Composable
 private fun KhutbahLayout(now: ZonedDateTime, f: Formatters) {
     Column(
-        Modifier.fillMaxSize().background(Color.Black).padding(32.dp),
+        Modifier.fillMaxSize().background(Color.Black).drift().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
@@ -202,22 +215,37 @@ private fun KhutbahLayout(now: ZonedDateTime, f: Formatters) {
 @Composable
 private fun InPrayerLayout(now: ZonedDateTime, f: Formatters) {
     // Dimmed, nothing but the clock — avoids distracting worshippers.
-    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black).drift(), contentAlignment = Alignment.Center) {
         Text(f.clock(now), color = Color.White.copy(alpha = .55f), fontSize = 190.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-/** Nobody is there. The clock moves every five minutes, so that it leaves no mark on the screen over the months. */
+/**
+ * Nobody is there. The clock, the next adhan and the date each fade out and come back somewhere else every two
+ * minutes: no light stays in one place through the night, and nothing moves while somebody is reading it.
+ */
 @Composable
-private fun RestLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase.Rest, f: Formatters) {
-    val place = (now.toEpochSecond() / 300 * 7 % 25).toInt()
-    Box(
-        Modifier.fillMaxSize().background(Color.Black).padding(32.dp),
-        contentAlignment = BiasAlignment((place % 5 - 2) * .5f, (place / 5 - 2) * .5f),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(f.clock(now), color = Color.White.copy(alpha = .4f), fontSize = 72.sp, fontWeight = FontWeight.Bold)
-            Text("أذان ${today.nameOf(phase.next)} ${f.time(phase.nextAdhan)}", color = Color.White.copy(alpha = .35f), fontSize = 22.sp)
+private fun RestLayout(now: ZonedDateTime, today: DayTimes, phase: ScreenPhase.Rest, cfg: MosqueConfig, f: Formatters) {
+    AnimatedContent(
+        targetState = ScreenCare.spots(now.toEpochSecond() / 60),
+        modifier = Modifier.fillMaxSize().background(Color.Black),
+        transitionSpec = { fadeIn(tween(1500, delayMillis = 1500)) togetherWith fadeOut(tween(1500)) },
+        label = "spots",
+    ) { spots ->
+        Column(Modifier.fillMaxSize().padding(32.dp)) {
+            spots.forEach { spot ->
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = BiasAlignment(spot.x, spot.y)) {
+                    when (spot.item) {
+                        0 -> Text(f.clock(now), color = Color.White.copy(alpha = .4f), fontSize = 72.sp, fontWeight = FontWeight.Bold)
+                        1 -> if (cfg.restShowsNext) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("أذان ${today.nameOf(phase.next)} ${f.time(phase.nextAdhan)}", color = Color.White.copy(alpha = .4f), fontSize = 26.sp)
+                            Text("متبقي ${f.remaining(Duration.between(now, phase.nextAdhan))}", color = Color.White.copy(alpha = .35f), fontSize = 20.sp)
+                        }
+                        else -> if (cfg.restShowsDate) Text("${f.dayName(now.toLocalDate())} ${f.hijri(now.toLocalDate(), cfg.hijriStyle)}",
+                            color = Color.White.copy(alpha = .35f), fontSize = 24.sp)
+                    }
+                }
+            }
         }
     }
 }

@@ -345,7 +345,7 @@ fun SettingsScreen(
                                     onDec = { c = c.copy(dayAdhkarMinutes = (c.dayAdhkarMinutes - 1).coerceIn(0, 60)) },
                                     onInc = { c = c.copy(dayAdhkarMinutes = if (c.dayAdhkarMinutes == 0) Content.dayAdhkarMinutes
                                         else (c.dayAdhkarMinutes + 1).coerceIn(0, 60)) })
-                                Hint("التعتيم شاشة سوداء بساعة خافتة وقت خلو المسجد، وتعود الشاشة قبل الأذان بساعة. تعتيم الصباح لا يعمل يوم الجمعة ولا العيد")
+                                Hint("التعتيم شاشة سوداء بساعة خافتة تتنقل وقت خلو المسجد، وتعود الشاشة قبل الأذان بساعة. تعتيم الصباح لا يعمل يوم الجمعة ولا العيد")
                                 StepperRow("تعتيم الشاشة ليلاً",
                                     if (c.nightRestMinutes == 0) "إيقاف" else "بعد أذان العشاء بـ ${f.minutes(c.nightRestMinutes)}",
                                     onDec = { c = c.copy(nightRestMinutes = if (c.nightRestMinutes <= 30) 0 else c.nightRestMinutes - 15) },
@@ -354,6 +354,8 @@ fun SettingsScreen(
                                     if (c.morningRestMinutes == 0) "إيقاف" else "بعد الشروق بـ ${f.minutes(c.morningRestMinutes)}",
                                     onDec = { c = c.copy(morningRestMinutes = if (c.morningRestMinutes <= 15) 0 else c.morningRestMinutes - 15) },
                                     onInc = { c = c.copy(morningRestMinutes = if (c.morningRestMinutes == 0) 30 else (c.morningRestMinutes + 15).coerceAtMost(180)) })
+                                ToggleRow("الصلاة القادمة في شاشة التعتيم", c.restShowsNext) { c = c.copy(restShowsNext = it) }
+                                ToggleRow("التاريخ في شاشة التعتيم", c.restShowsDate) { c = c.copy(restShowsDate = it) }
                             }
                             SettingsTab.ADS -> {
                                 AnnouncementSettings(c.announcements, today, c.hijri, f) { c = c.copy(announcements = it) }
@@ -384,6 +386,9 @@ fun SettingsScreen(
                                         Hint("معاينة بأوقات توضيحية")
                                     }
                                 }
+                                // Under the preview, so that it is still in sight while they are changed.
+                                ToggleRow("شريط الوقت المتبقي للأذان", c.approachBar) { c = c.copy(approachBar = it) }
+                                ToggleRow("تحريك خفيف يحمي الشاشة من الاحتراق", c.pixelShift, on = "مفعّل", off = "إيقاف") { c = c.copy(pixelShift = it) }
                             }
                             SettingsTab.DATE -> {
                                 StepperRow("شكل التاريخ الهجري", f.hijri(today, c.hijriStyle),
@@ -508,6 +513,10 @@ private fun TabItem(title: String, selected: Boolean, modifier: Modifier) {
         Text(title, color = if (focused) Bg else Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
+
+@Composable
+private fun ToggleRow(label: String, value: Boolean, on: String = "يظهر", off: String = "مخفي", onChange: (Boolean) -> Unit) =
+    StepperRow(label, if (value) on else off, onDec = { onChange(!value) }, onInc = { onChange(!value) })
 
 @Composable
 internal fun Hint(text: String) {

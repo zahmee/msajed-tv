@@ -51,7 +51,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.7.0, versionCode 8)
+## Implemented (v0.8.0, versionCode 9)
 - Adaptive launcher icon with a mosque clock and a matching Arabic TV banner.
 - Eight persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger),
   RIWAQ_CRESCENT, RIWAQ_MINARET and RIWAQ_LANTERN (night arcades with illustrated centres).
@@ -81,7 +81,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   preview in the date and text tabs. In CLASSIC the clock shrinks when a larger header leaves it less height
 - Announcements (0.4.0): `domain/Announcement.kt` (daily / one weekday / Hijri date + length every year / off), saved one per line under
   the key `announcements`; days it cannot read are kept as "off". Tab `ui/AnnouncementSettings.kt`; bar `ui/AnnouncementBar.kt` on the
-  normal and iqama screens only, never in prayer. `WithAnnouncements` scales the screen above it by density, so layouts need no change
+  normal and iqama screens only, never in prayer. `WithBars` scales the screen above it by density, so layouts need no change
 - After-prayer adhkar (0.4.0): the full set of 8, `Content.afterPrayer(prayer)`: extra texts after Fajr and Maghrib. Each text has its own
   seconds; `Content.afterPrayerMinutes` (6) is what the setting jumps to when turned on. Still off by default
 - 0.5.0, all off by default: `ScreenPhase.DayAdhkar` (morning after Fajr, evening after Asr, once the after-prayer screen ends;
@@ -92,6 +92,11 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - 0.6.0: `ScreenPhase.Rest` (dark screen with a small moving clock, N minutes after the adhan of Isha and after sunrise, until an hour
   before the next adhan; never on Friday or Eid mornings; off by default). Iqama countdown red in the last 90 s (`Alert`), optional
   sound at 60 s (`ui/Chime.kt`, computed, no file). `Reminder.Duha` / `Reminder.Night` in the bar (off by default)
+- 0.8.0: `ui/ScreenBars.kt` and `domain/Approach.kt`: bar under everything on the home and pre-adhan screens, fills from the last adhan to the
+  next; its colour follows the minutes left (blue until 60, red from 10), never the length. `domain/ScreenCare.kt`: `shift` moves the
+  picture by up to 4 dp, one step every 3 min (`Modifier.drift()`; full-width backgrounds that drift need `bleed`), and `spots` puts the
+  clock, next adhan and date of the dark screen in another row every 2 min. Four settings: `approachBar`, `pixelShift` (tab look),
+  `restShowsNext`, `restShowsDate` (tab screens), all on by default at the owner's wish; the dark screen itself stays off
 - Font: Noto Naskh Arabic bundled in `res/font`, applied by `AppTheme`; `BasicText` and `BasicTextField` need `AppFont` explicitly.
   A `Text` with its own style must start from `LocalTextStyle.current`. The look equals the emulator's system font, so layouts did not move
 - Settings transfer (`data/SettingsTransfer.kt`, settings > system): `SettingsRepository.encode/decode` inside a private PNG chunk
@@ -138,7 +143,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Kiosk: screen kept on, BACK ignored on the display
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 104 unit tests (clock trust, announcements, reminders, settings transfer, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
+- 110 unit tests (clock trust, announcements, reminders, settings transfer, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
   overlap precedence, phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, remaining-time wording)
 

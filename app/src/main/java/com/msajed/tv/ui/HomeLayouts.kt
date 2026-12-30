@@ -35,9 +35,10 @@ internal fun HomeLayout(
     now: ZonedDateTime, today: DayTimes, phase: ScreenPhase.Normal,
     cfg: MosqueConfig, f: Formatters, zoneWarning: Boolean, pictures: List<File> = emptyList(),
 ) {
-    WithAnnouncements(now, today, cfg, f) {
+    val approach = if (cfg.approachBar) Approach.at(now, today, phase.next, phase.nextAdhan) else null
+    WithBars(now, today, cfg, f, approach) {
     WithSlides(now, today, phase, cfg, f, pictures) {
-    Box(Modifier.fillMaxSize().homeBackdrop(cfg.displayStyle, Bg, Gold)) {
+    Box(Modifier.fillMaxSize().homeBackdrop(cfg.displayStyle, Bg, Gold).drift()) {
         when (cfg.displayStyle) {
             DisplayStyle.NIGHT -> NightLayout(now, today, phase, cfg, f, zoneWarning)
             DisplayStyle.LIGHT -> LightLayout(now, today, phase, cfg, f, zoneWarning)
