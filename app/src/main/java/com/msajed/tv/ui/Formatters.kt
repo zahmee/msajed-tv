@@ -89,6 +89,9 @@ class Formatters(arabicDigits: Boolean, private val calendar: HijriCalendar = Hi
         else -> "${number(n)} $many"
     }
 
+    /** A version, a phone number: only the shape of the digits changes. */
+    fun digits(raw: String): String = localize(raw)
+
     private fun localize(raw: String) =
         raw.map { if (it.isDigit()) digits[it - '0'] else it }.joinToString("")
 }

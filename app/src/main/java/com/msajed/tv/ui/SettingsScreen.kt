@@ -692,19 +692,6 @@ internal fun EditRow(
     }
 }
 
-/** Something to read, not to change: never takes the focus. */
-@Composable
-internal fun InfoRow(label: String, value: String) {
-    Row(
-        Modifier.fillMaxWidth().background(CardBg, rowShape).padding(horizontal = 22.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, color = Soft, fontSize = 22.sp)
-        Text(value, color = Soft, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
 /** [longLabel]: the label is a sentence that may have to be cut, not the name of the value. */
 @Composable
 internal fun ActionRow(

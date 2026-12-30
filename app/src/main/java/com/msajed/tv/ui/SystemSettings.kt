@@ -13,12 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.Text
+import com.msajed.tv.BuildConfig
 import com.msajed.tv.data.HomeScreen
 import com.msajed.tv.data.SettingsTransfer
 import com.msajed.tv.data.SlidePictures
@@ -124,8 +124,8 @@ internal fun SystemSettings(c: MosqueConfig, today: LocalDate, f: Formatters, on
         else askPermission.launch(SlidePictures.permission)
     }
 
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-    InfoRow("رقم النسخة", version)
-    Hint("للتحديث حمّل أحدث نسخة من هذه الصفحة، وثبّتها فوق الحالية دون حذفها:")
-    Text("github.com/zahmee/msajed-tv", color = Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    // A row that takes the focus: plain text under the last row can't be reached with a remote.
+    var about by remember { mutableStateOf(false) }
+    ActionRow("حول التطبيق", "الإصدار ${f.digits(BuildConfig.VERSION_NAME)}") { about = true }
+    if (about) AboutScreen(f) { about = false }
 }

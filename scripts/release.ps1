@@ -23,6 +23,9 @@ $version = Get-Version (Get-Content "app/build.gradle.kts" -Raw)
 $tag = "v$($version.Name)"
 $problems = @()
 
+$today = Get-Date -Format "yyyy-MM-dd"
+if ((Get-Content "app/build.gradle.kts" -Raw) -notmatch ('RELEASE_DATE", "\\"' + $today + '\\"')) { $problems += "Set RELEASE_DATE in app/build.gradle.kts to $today." }
+
 $notes = "docs/releases/$($version.Name).md"
 if (!(Test-Path $notes)) { $problems += "Write the release notes first: $notes" }
 
