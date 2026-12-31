@@ -60,13 +60,14 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Relaunch after power loss. Behaviour must be verified on the target device:
+        <!-- Relaunch after power loss or an update. Behaviour must be verified on the target device:
              Android 10+ restricts background activity starts. -->
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
     </application>

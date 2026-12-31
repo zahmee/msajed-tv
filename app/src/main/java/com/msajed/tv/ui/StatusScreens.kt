@@ -10,8 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -38,6 +40,10 @@ internal fun ClockVerificationScreen(now: ZonedDateTime, canConfirm: Boolean, sa
         Text(now.format(DateTimeFormatter.ofPattern("yyyy/MM/dd   HH:mm:ss")), color = Soft, fontSize = 44.sp)
         Text("بتوقيت السعودية", color = Soft, fontSize = 18.sp)
         Text(message, color = Soft, fontSize = 22.sp, textAlign = TextAlign.Center)
+        // The only English in the app: a device outside Saudi Arabia, such as a store reviewer's, stops here.
+        if (!canConfirm) Text("This display is for mosques in Saudi Arabia. Set the device to the current date and the Riyadh time zone, GMT+3.",
+            color = Soft.copy(alpha = .8f), fontSize = 17.sp, textAlign = TextAlign.Center,
+            style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr))
         error?.let { Text(it, color = Gold, fontSize = 18.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ActionButton("ضبط الوقت", false, Modifier.focusRequester(focus)) { if (!saving) onDateSettings() }

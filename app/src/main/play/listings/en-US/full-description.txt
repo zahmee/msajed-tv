@@ -1,0 +1,23 @@
+Mosque Screen turns an Android TV in a mosque into a prayer-times display that runs all day without internet. It is free and open source.
+
+It is made for mosques in Saudi Arabia: times are calculated on the device with the Umm al-Qura method, and the screens are in Arabic.
+
+Through the day the screen shows:
+• The clock, Hijri and Gregorian dates, adhan and iqama times, and the time left until the next adhan.
+• A countdown with a verse or supplication before the adhan.
+• A silent notice at the adhan, since the muezzin calls it live.
+• A countdown to the iqama.
+• A black screen with a dim clock during the prayer.
+• Optional adhkar after the prayer, in the morning and in the evening.
+
+Features:
+• More than four thousand Saudi towns, villages and districts inside the app.
+• Iqama as minutes after the adhan or at a fixed time, for each prayer.
+• Friday khutbah screen, and the later Isha of Ramadan.
+• Announcements in a bar, and full-screen messages and pictures.
+• Eight designs, all set up with the arrows of the remote.
+• Settings move between devices on a USB stick.
+
+Privacy: the app does not ask for internet access, so it cannot send any data. No accounts, no ads, no subscriptions.
+
+Needs a TV or TV box with Android 8 or later. It does not run on phones. Compare the times with the official Umm al-Qura calendar for your town before relying on them.

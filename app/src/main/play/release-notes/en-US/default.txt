@@ -1,0 +1,4 @@
+The first version of Mosque Screen on Google Play.
+
+• Adhan and iqama times with the Umm al-Qura method, without internet.
+• Eight designs, announcements and pictures of the mosque, and adhkar after the prayer.

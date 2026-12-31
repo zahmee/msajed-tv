@@ -6,16 +6,20 @@ import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.provider.Settings
 import android.view.KeyEvent as AndroidKeyEvent
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -36,20 +41,27 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
 import com.msajed.tv.data.SettingsRepository
 import com.msajed.tv.data.SettingsSnapshot
 import com.msajed.tv.data.DeviceClock
+import com.msajed.tv.data.HomeScreen
 import com.msajed.tv.data.SlidePictures
 import com.msajed.tv.domain.ClockAnchor
 import com.msajed.tv.domain.MosqueConfig
 import com.msajed.tv.domain.PhaseEngine
 import com.msajed.tv.domain.PrayerCalculator
 import com.msajed.tv.ui.AppTheme
+import com.msajed.tv.ui.CardBg
 import com.msajed.tv.ui.ClockInvalidScreen
 import com.msajed.tv.ui.Formatters
 import com.msajed.tv.ui.MosqueScreen
 import com.msajed.tv.ui.SettingsScreen
+import com.msajed.tv.ui.Soft
 import com.msajed.tv.ui.StatusScreen
 import com.msajed.tv.ui.ClockVerificationScreen
 import kotlinx.coroutines.delay
@@ -66,9 +78,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Mosque display must never sleep.
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
         val repo = SettingsRepository(applicationContext)
         val demoOffset = demoOffsetFrom(intent)
 
@@ -113,6 +122,10 @@ private fun App(repo: SettingsRepository, demoOffset: Duration) {
     val scope = rememberCoroutineScope()
 
     val state = loaded ?: return // still reading settings (a few ms)
+    // The display of a mosque must never sleep. Before the first setup there is no display yet, and the device may.
+    val view = LocalView.current
+    val awake = state.snapshot == null || state.snapshot.config != null
+    SideEffect { view.keepScreenOn = awake }
     if (state.error != null) {
         StatusScreen("تعذّرت قراءة الإعدادات", state.error, "إعادة المحاولة") { retry++ }
         return
@@ -190,8 +203,23 @@ private fun Display(
     val focus = remember { FocusRequester() }
     LaunchedEffect(clockOk, zoneOk, trusted) { if (clockOk && zoneOk && trusted) focus.requestFocus() }
 
-    // Kiosk behaviour: BACK never leaves the display.
-    BackHandler { }
+    // One stray press of BACK must not close the display; a second one leaves it, as Google Play asks of TV apps.
+    // As the home screen of the device there is nowhere to go back to.
+    val activity = LocalActivity.current
+    var leaving by remember { mutableStateOf(false) }
+    LaunchedEffect(leaving) {
+        if (leaving) {
+            delay(4_000)
+            leaving = false
+        }
+    }
+    BackHandler {
+        when {
+            HomeScreen.isOurs(context) -> Unit
+            leaving -> activity?.finish()
+            else -> leaving = true
+        }
+    }
 
     Box(
         Modifier
@@ -250,6 +278,9 @@ private fun Display(
             val pictures = remember { SlidePictures.list(context) } // read again after every visit to the settings
             MosqueScreen(now, today, phase, cfg, f, zoneWarning = !zoneOk, pictures = pictures)
         }
+        if (leaving) Text("اضغط رجوع مرة أخرى للخروج", color = Soft, fontSize = 22.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)
+                .background(CardBg, RoundedCornerShape(50)).padding(horizontal = 28.dp, vertical = 10.dp))
     }
 }
 

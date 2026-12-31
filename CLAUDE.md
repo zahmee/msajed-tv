@@ -51,14 +51,15 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.8.0, versionCode 9)
+## Implemented (v0.9.0, versionCode 11)
 - Adaptive launcher icon with a mosque clock and a matching Arabic TV banner.
 - Eight persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger),
   RIWAQ_CRESCENT, RIWAQ_MINARET and RIWAQ_LANTERN (night arcades with illustrated centres).
   Settings > look > display style previews the actual layout. Existing saved choices are retained, with CLASSIC as the fallback.
 - Tester builds: `dist/` (git-ignored) holds the signed release APK and its Arabic instructions, `Msajed-TV-<version>.apk`.
-  Upgrading from 0.2.0 keeps the settings (tested on the emulator). The Chromecast runs the debug build, whose key differs, so a
-  tester APK can't be installed over it; use `install-tv.ps1` there. Raise versionCode and versionName for every tester build.
+  Upgrading from 0.2.0 keeps the settings (tested on the emulator). The Chromecast runs the Google Play build since
+  2026-12-31 (internal test, our release key): signed APKs from `dist/` install over it, but `install-tv.ps1` (debug key) does not until the app
+  is removed, which erases its settings. Save them first (settings > system). Raise versionCode and versionName for every tester build.
 - Clock trust: Android network-time cache when available; otherwise explicit date/time confirmation
   bound to BOOT_COUNT and elapsedRealtime. Conditional trust after a reboot (owner's decision,
   2026-11-02): the last trusted moment is recorded every 5 min; after a reboot the clock is accepted
@@ -140,7 +141,13 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Clock guard blocks prayer times until date/time can be trusted; see v0.2 notes above.
 - Time-zone guard blocks display until the device offset matches Saudi Arabia; date settings are accessible.
 - Release signing from git-ignored `keystore.properties` (see `keystore.properties.example`); unsigned without it
-- Kiosk: screen kept on, BACK ignored on the display
+- Kiosk: screen kept on once the mosque is set up (not on the first-run page). BACK shows a hint and leaves on a second press within 4 s,
+  because Google Play requires BACK to reach the home screen; ignored only while the app is the home screen (0.9.0)
+- `BootReceiver` also runs on MY_PACKAGE_REPLACED: the display returns after an update (needs the same overlay permission)
+- Google Play (0.9.0, prepared 2026-12-31): `docs/play-store.md` has the answers, the reviewer notes and the signing-key steps; listing texts and pictures in
+  `app/src/main/play` (layout of the triplet publisher plugin, which is not added). One build serves GitHub and the store: same applicationId and
+  same key, so the store must be given our key before its first release. `PrivacyScreen` (in `AboutScreen.kt`) and `PRIVACY_POLICY.md` go together.
+  The Android 16 photo picker opens on TV but the D-pad can't reach its pictures, so READ_MEDIA_IMAGES stays, with a declaration
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
 - Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
 - 110 unit tests (clock trust, announcements, reminders, settings transfer, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,

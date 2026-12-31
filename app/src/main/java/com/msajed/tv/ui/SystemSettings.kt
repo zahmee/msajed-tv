@@ -124,6 +124,10 @@ internal fun SystemSettings(c: MosqueConfig, today: LocalDate, f: Formatters, on
         else askPermission.launch(SlidePictures.permission)
     }
 
+    var privacy by remember { mutableStateOf(false) }
+    ActionRow("سياسة الخصوصية", "اضغط موافق") { privacy = true }
+    if (privacy) PrivacyScreen { privacy = false }
+
     // A row that takes the focus: plain text under the last row can't be reached with a remote.
     var about by remember { mutableStateOf(false) }
     ActionRow("حول التطبيق", "الإصدار ${f.digits(BuildConfig.VERSION_NAME)}") { about = true }

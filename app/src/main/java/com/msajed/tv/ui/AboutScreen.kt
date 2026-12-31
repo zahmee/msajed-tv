@@ -1,5 +1,8 @@
 package com.msajed.tv.ui
 
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +39,51 @@ import java.time.LocalDate
  */
 @Composable
 internal fun AboutScreen(f: Formatters, onDismiss: () -> Unit) {
+    val fromStore = LocalContext.current.let { remember { installedFromPlay(it) } }
+    InfoPage("شاشة المسجد", "مواقيت الصلاة على شاشات المساجد، مجاني ومفتوح المصدر، ويعمل دون إنترنت", onDismiss) {
+        Card("النظام") {
+            Fact("رقم الإصدار", f.digits(BuildConfig.VERSION_NAME))
+            Fact("تاريخ الإصدار", f.gregorian(LocalDate.parse(BuildConfig.RELEASE_DATE)))
+            Fact("بداية التطوير", "نوفمبر ${f.number(2026)} م")
+            Fact("حساب المواقيت", "أم القرى")
+            // Google Play lets its apps update through the store only.
+            if (fromStore) Note("يصل التحديث من متجر التطبيقات عند اتصال الجهاز بالإنترنت. الشيفرة وبلاغات الأخطاء في:")
+            else Note("للتحديث حمّل أحدث نسخة من هذه الصفحة، وثبّتها فوق الحالية دون حذفها:")
+            Address("github.com/zahmee/msajed-tv")
+        }
+        Card("الجهة المطوّرة") {
+            Text("مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات", color = Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Note("مؤسسة سعودية متخصصة في تطوير البرمجيات وحلول الأعمال الرقمية، من خميس مشيط")
+            Fact("السجل التجاري", f.digits("5855353571"))
+            Fact("واتساب", f.digits("0502010911"))
+            Fact("البريد", "info@cdit.co")
+            Fact("الموقع", "cdit.co")
+            Note("من أعمالنا للجوال: «اناء» للأذكار والمسبحة، و«نتلو» لقراءة المصحف وتفسيره")
+        }
+    }
+}
+
+/** Google Play asks for the policy inside the app too. Keep it in step with PRIVACY_POLICY.md. */
+@Composable
+internal fun PrivacyScreen(onDismiss: () -> Unit) =
+    InfoPage("سياسة الخصوصية", "لا يجمع التطبيق بياناتك ولا يرسلها. ليس فيه حسابات ولا إعلانات ولا تتبع", onDismiss) {
+        Card("ما يبقى على الجهاز") {
+            Note("لا يطلب التطبيق صلاحية الإنترنت، فلا يستطيع إرسال شيء.")
+            Note("تُحفظ على هذا الجهاز وحده: إعدادات المسجد ومكانه، والإعلانات، والصور التي تحضرها.")
+            Note("تبقى حتى تغيّرها أو تحذف التطبيق. الحذف يمسحها كلها، ما عدا نسخة الإعدادات التي حفظتها بنفسك في الفلاش أو الجهاز.")
+        }
+        Card("الصلاحيات، وكلها اختيارية") {
+            Note("الموقع التقريبي: عند ضغط زر تحديد الموقع فقط، لحساب المواقيت.")
+            Note("الصور: عند إحضار صور المسجد أو استعادة الإعدادات فقط. تُنسخ صور مجلد المسجد وحده.")
+            Note("الظهور فوق التطبيقات: ليعود العرض بعد انقطاع الكهرباء أو التحديث.")
+            Note("للاستفسار عن الخصوصية:")
+            Address("info@cdit.co")
+        }
+    }
+
+/** A full page over the settings. BACK or its only button closes it. */
+@Composable
+private fun InfoPage(title: String, line: String, onDismiss: () -> Unit, cards: @Composable RowScope.() -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val back = remember { FocusRequester() }
         LaunchedEffect(Unit) { back.requestFocus() }
@@ -46,32 +95,22 @@ internal fun AboutScreen(f: Formatters, onDismiss: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 MosqueSeal(Modifier.size(58.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("شاشة المسجد", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("مواقيت الصلاة على شاشات المساجد، مجاني ومفتوح المصدر، ويعمل دون إنترنت", color = Soft, fontSize = 18.sp)
+                    Text(title, color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Text(line, color = Soft, fontSize = 18.sp)
                 }
                 ActionButton("رجوع", primary = true, modifier = Modifier.focusRequester(back), compact = true, onClick = onDismiss)
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Card("النظام") {
-                    Fact("رقم الإصدار", f.digits(BuildConfig.VERSION_NAME))
-                    Fact("تاريخ الإصدار", f.gregorian(LocalDate.parse(BuildConfig.RELEASE_DATE)))
-                    Fact("بداية التطوير", "نوفمبر ${f.number(2026)} م")
-                    Fact("حساب المواقيت", "أم القرى")
-                    Note("للتحديث حمّل أحدث نسخة من هذه الصفحة، وثبّتها فوق الحالية دون حذفها:")
-                    Address("github.com/zahmee/msajed-tv")
-                }
-                Card("الجهة المطوّرة") {
-                    Text("مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات", color = Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Note("مؤسسة سعودية متخصصة في تطوير البرمجيات وحلول الأعمال الرقمية، من خميس مشيط")
-                    Fact("السجل التجاري", f.digits("5855353571"))
-                    Fact("واتساب", f.digits("0502010911"))
-                    Fact("البريد", "info@cdit.co")
-                    Fact("الموقع", "cdit.co")
-                    Note("من أعمالنا للجوال: «اناء» للأذكار والمسبحة، و«نتلو» لقراءة المصحف وتفسيره")
-                }
-            }
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), content = cards)
         }
     }
+}
+
+private fun installedFromPlay(context: Context): Boolean = try {
+    val installer = if (Build.VERSION.SDK_INT >= 30) context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    else @Suppress("DEPRECATION") context.packageManager.getInstallerPackageName(context.packageName)
+    installer == "com.android.vending"
+} catch (_: PackageManager.NameNotFoundException) {
+    false
 }
 
 @Composable

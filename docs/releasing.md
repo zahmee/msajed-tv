@@ -15,9 +15,9 @@ app/build.gradle.kts
 ```
 
 ```kotlin
-versionCode = 9
-versionName = "0.8.0"
-buildConfigField("String", "RELEASE_DATE", "\"2026-12-30\"")
+versionCode = 11
+versionName = "0.9.0"
+buildConfigField("String", "RELEASE_DATE", "\"2026-12-31\"")
 ```
 
 <div dir="rtl">
@@ -29,7 +29,7 @@ buildConfigField("String", "RELEASE_DATE", "\"2026-12-30\"")
 </div>
 
 ```
-docs/releases/0.8.0.md
+docs/releases/0.9.0.md
 ```
 
 <div dir="rtl">
@@ -69,6 +69,10 @@ dist
 <div dir="rtl">
 
 يعيد الأمر كل الفحوص، ثم ينشئ الإصدار، ثم يحمّل الملف من الرابط العام ويتأكد أنه مطابق. إذا فشل فحص قبل النشر فلن يُنشر شيء.
+
+## متجر قوقل
+
+يبني أمر الفحص حزمة المتجر أيضًا، بالرقم والمفتاح نفسيهما، ويضعها في مجلد النسخ. لا يرفعها إلى المتجر، فالرفع خطوة مستقلة في [دليل المتجر](play-store.md).
 
 ## قواعد لا تتغير
 

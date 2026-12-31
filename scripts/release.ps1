@@ -1,6 +1,7 @@
 # Build, check and publish a release on GitHub. Steps for the owner: docs/releasing.md
 #   .\scripts\release.ps1            tests, builds and checks the signed APK; publishes nothing
 #   .\scripts\release.ps1 -Publish   the same, then creates the GitHub release and checks the download
+# Both also leave the bundle for Google Play in dist. It is never uploaded from here: docs/play-store.md
 # Keep this file ASCII: Windows PowerShell 5.1 misreads other characters without a BOM.
 param([switch]$Publish)
 $ErrorActionPreference = "Stop"
@@ -47,7 +48,7 @@ if ($problems) {
 }
 
 # 2. Tests and the signed APK
-.\gradlew.bat testDebugUnitTest assembleRelease --console=plain
+.\gradlew.bat testDebugUnitTest assembleRelease bundleRelease --console=plain
 if ($LASTEXITCODE -ne 0) { throw "Tests or build failed. Nothing was published." }
 $built = "app/build/outputs/apk/release/app-release.apk"
 if (!(Test-Path $built)) { throw "No signed APK. Is keystore.properties in place?" }
@@ -67,6 +68,14 @@ $copy = "dist/Msajed-TV-$($version.Name).apk"
 Copy-Item $built $copy -Force
 $hash = (Get-FileHash $copy -Algorithm SHA256).Hash
 Write-Host "Ready: $copy  version $($version.Name) ($($version.Code))  SHA-256 $hash"
+
+# The same build as a bundle, with the same key: a TV can then move between GitHub and the store without losing its settings.
+$bundle = "app/build/outputs/bundle/release/app-release.aab"
+$keytool = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin/keytool.exe" } else { "keytool" }
+$certs = (& $keytool -J"-Duser.language=en" -printcert -jarfile $bundle) -replace ":", ""
+if ($LASTEXITCODE -ne 0 -or !($certs -match $signer)) { throw "The bundle is not signed with the release key. Nothing was published." }
+Copy-Item $bundle "dist/Msajed-TV-$($version.Name).aab" -Force
+Write-Host "Ready for Google Play: dist/Msajed-TV-$($version.Name).aab"
 if (!$Publish) { Write-Host "Nothing was published. Add -Publish to release it."; return }
 
 # 4. Publish: the first line of the notes is the title
