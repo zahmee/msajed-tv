@@ -7,6 +7,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
@@ -27,8 +28,10 @@ sealed interface DetectResult {
  * (Wi-Fi location over the internet); offline mosques enter coordinates or pick a city instead.
  */
 object LocationDetector {
+    private const val RECENT_NANOS = 10 * 60 * 1_000_000_000L
 
-    suspend fun detect(context: Context): DetectResult {
+    /** [mayHaveMoved]: a phone travels, so an old position could be of another town. */
+    suspend fun detect(context: Context, mayHaveMoved: Boolean = false): DetectResult {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
         if (granted != PackageManager.PERMISSION_GRANTED) return DetectResult.NoPermission
         val lm = context.getSystemService(LocationManager::class.java) ?: return DetectResult.Unavailable
@@ -37,7 +40,8 @@ object LocationDetector {
         return try {
             // A TV doesn't move: a fix the system already holds (e.g. from boot) is as good as a
             // new one, and instant. On the Chromecast fresh requests returned nothing for 20 s.
-            val fix = lastKnown(lm) ?: withTimeoutOrNull(15_000) {
+            val known = lastKnown(lm)?.takeIf { !mayHaveMoved || SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < RECENT_NANOS }
+            val fix = known ?: withTimeoutOrNull(15_000) {
                 val provider = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)
                 ) LocationManager.FUSED_PROVIDER else LocationManager.NETWORK_PROVIDER

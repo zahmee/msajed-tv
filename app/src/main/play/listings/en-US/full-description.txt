@@ -18,6 +18,8 @@ Features:
 • Eight designs, all set up with the arrows of the remote.
 • Settings move between devices on a USB stick.
 
+On a phone: the times with a countdown to the adhan and iqama, the adhkar, touch settings, and a preview of the mosque screen. It sends no notifications and does not control the TV.
+
 Privacy: the app does not ask for internet access, so it cannot send any data. No accounts, no ads, no subscriptions.
 
-Needs a TV or TV box with Android 8 or later. It does not run on phones. Compare the times with the official Umm al-Qura calendar for your town before relying on them.
+For a mosque: a TV or TV box with Android 8 or later. For yourself: a phone or tablet with Android 8 or later. Compare the times with the official Umm al-Qura calendar for your town before relying on them.

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
 import com.msajed.tv.BuildConfig
+import com.msajed.tv.ui.phone.PhonePage
 import java.time.LocalDate
 
 /**
@@ -38,10 +38,10 @@ import java.time.LocalDate
  * owner's phone app. A TV has no browser, so addresses are written out to be read, not opened.
  */
 @Composable
-internal fun AboutScreen(f: Formatters, onDismiss: () -> Unit) {
+internal fun AboutScreen(f: Formatters, inDialog: Boolean = true, onDismiss: () -> Unit) {
     val fromStore = LocalContext.current.let { remember { installedFromPlay(it) } }
-    InfoPage("شاشة المسجد", "مواقيت الصلاة على شاشات المساجد، مجاني ومفتوح المصدر، ويعمل دون إنترنت", onDismiss) {
-        Card("النظام") {
+    InfoPage("شاشة المسجد", "مواقيت الصلاة على شاشات المساجد، مجاني ومفتوح المصدر، ويعمل دون إنترنت", inDialog, onDismiss, { place ->
+        Card("النظام", place) {
             Fact("رقم الإصدار", f.digits(BuildConfig.VERSION_NAME))
             Fact("تاريخ الإصدار", f.gregorian(LocalDate.parse(BuildConfig.RELEASE_DATE)))
             Fact("بداية التطوير", "نوفمبر ${f.number(2026)} م")
@@ -51,7 +51,8 @@ internal fun AboutScreen(f: Formatters, onDismiss: () -> Unit) {
             else Note("للتحديث حمّل أحدث نسخة من هذه الصفحة، وثبّتها فوق الحالية دون حذفها:")
             Address("github.com/zahmee/msajed-tv")
         }
-        Card("الجهة المطوّرة") {
+    }, { place ->
+        Card("الجهة المطوّرة", place) {
             Text("مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات", color = Soft, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Note("مؤسسة سعودية متخصصة في تطوير البرمجيات وحلول الأعمال الرقمية، من خميس مشيط")
             Fact("السجل التجاري", f.digits("5855353571"))
@@ -60,30 +61,39 @@ internal fun AboutScreen(f: Formatters, onDismiss: () -> Unit) {
             Fact("الموقع", "cdit.co")
             Note("من أعمالنا للجوال: «اناء» للأذكار والمسبحة، و«نتلو» لقراءة المصحف وتفسيره")
         }
-    }
+    })
 }
 
 /** Google Play asks for the policy inside the app too. Keep it in step with PRIVACY_POLICY.md. */
 @Composable
-internal fun PrivacyScreen(onDismiss: () -> Unit) =
-    InfoPage("سياسة الخصوصية", "لا يجمع التطبيق بياناتك ولا يرسلها. ليس فيه حسابات ولا إعلانات ولا تتبع", onDismiss) {
-        Card("ما يبقى على الجهاز") {
+internal fun PrivacyScreen(inDialog: Boolean = true, onDismiss: () -> Unit) =
+    InfoPage("سياسة الخصوصية", "لا يجمع التطبيق بياناتك ولا يرسلها. ليس فيه حسابات ولا إعلانات ولا تتبع", inDialog, onDismiss, { place ->
+        Card("ما يبقى على الجهاز", place) {
             Note("لا يطلب التطبيق صلاحية الإنترنت، فلا يستطيع إرسال شيء.")
             Note("تُحفظ على هذا الجهاز وحده: إعدادات المسجد ومكانه، والإعلانات، والصور التي تحضرها.")
             Note("تبقى حتى تغيّرها أو تحذف التطبيق. الحذف يمسحها كلها، ما عدا نسخة الإعدادات التي حفظتها بنفسك في الفلاش أو الجهاز.")
         }
-        Card("الصلاحيات، وكلها اختيارية") {
+    }, { place ->
+        Card("الصلاحيات، وكلها اختيارية", place) {
             Note("الموقع التقريبي: عند ضغط زر تحديد الموقع فقط، لحساب المواقيت.")
             Note("الصور: عند إحضار صور المسجد أو استعادة الإعدادات فقط. تُنسخ صور مجلد المسجد وحده.")
             Note("الظهور فوق التطبيقات: ليعود العرض بعد انقطاع الكهرباء أو التحديث.")
             Note("للاستفسار عن الخصوصية:")
             Address("info@cdit.co")
         }
-    }
+    })
 
-/** A full page over the settings. BACK or its only button closes it. */
+/** A full page over the settings. BACK or its only button closes it. Each card is given its place on the page. */
 @Composable
-private fun InfoPage(title: String, line: String, onDismiss: () -> Unit, cards: @Composable RowScope.() -> Unit) {
+private fun InfoPage(
+    title: String, line: String, inDialog: Boolean, onDismiss: () -> Unit,
+    first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit,
+) {
+    if (!inDialog) return PhonePage(title, onDismiss) {
+        Text(line, color = Soft, fontSize = 18.sp)
+        first(Modifier.fillMaxWidth())
+        second(Modifier.fillMaxWidth())
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val back = remember { FocusRequester() }
         LaunchedEffect(Unit) { back.requestFocus() }
@@ -100,7 +110,10 @@ private fun InfoPage(title: String, line: String, onDismiss: () -> Unit, cards: 
                 }
                 ActionButton("رجوع", primary = true, modifier = Modifier.focusRequester(back), compact = true, onClick = onDismiss)
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), content = cards)
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                first(Modifier.weight(1f).fillMaxHeight())
+                second(Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }
@@ -114,10 +127,10 @@ private fun installedFromPlay(context: Context): Boolean = try {
 }
 
 @Composable
-private fun RowScope.Card(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun Card(title: String, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Column(
-        Modifier.weight(1f).fillMaxHeight().background(CardBg, shape).border(1.dp, Gold.copy(alpha = .35f), shape)
+        modifier.background(CardBg, shape).border(1.dp, Gold.copy(alpha = .35f), shape)
             .padding(horizontal = 22.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {

@@ -7,6 +7,7 @@ import android.provider.Settings
 import com.msajed.tv.domain.ClockAnchor
 import com.msajed.tv.domain.ClockTrust
 import java.time.DateTimeException
+import kotlin.math.abs
 
 /** Uses only Android's existing network-time cache; no internet permission or request needed. */
 class DeviceClock(context: Context) {
@@ -18,15 +19,24 @@ class DeviceClock(context: Context) {
     fun anchor() = ClockAnchor(System.currentTimeMillis(), SystemClock.elapsedRealtime(), bootCount)
     fun confirmForSession(anchor: ClockAnchor) { sessionAnchor = anchor }
 
-    fun trusted(saved: ClockAnchor?, lastGood: ClockAnchor? = null): Boolean {
-        val elapsed = SystemClock.elapsedRealtime()
+    /** The time known from the network, or null when this device has not received one. */
+    private fun network(elapsed: Long): Long? {
         if (elapsed - sampledAt >= 60_000) {
             networkAtSample = if (Build.VERSION.SDK_INT >= 33) {
                 try { SystemClock.currentNetworkTimeClock().millis() } catch (_: DateTimeException) { null }
             } else null
             sampledAt = elapsed
         }
-        val network = networkAtSample?.plus(elapsed - sampledAt)
+        return networkAtSample?.plus(elapsed - sampledAt)
+    }
+
+    /** For a phone, whose clock is right unless the network says otherwise. */
+    fun disagreesWithNetwork(): Boolean =
+        network(SystemClock.elapsedRealtime())?.let { abs(System.currentTimeMillis() - it) > ClockTrust.TOLERANCE_MILLIS } ?: false
+
+    fun trusted(saved: ClockAnchor?, lastGood: ClockAnchor? = null): Boolean {
+        val elapsed = SystemClock.elapsedRealtime()
+        val network = network(elapsed)
         // On unusual firmware without BOOT_COUNT, trust only this process's explicit confirmation.
         val anchor = sessionAnchor ?: saved
         return ClockTrust.trusted(System.currentTimeMillis(), elapsed,

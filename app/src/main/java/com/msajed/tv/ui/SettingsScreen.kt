@@ -565,13 +565,13 @@ private fun coordinatePair(lat: Double, lng: Double): String =
     BidiFormatter.getInstance(true).unicodeWrap("${coord(lat)}, ${coord(lng)}", TextDirectionHeuristicsCompat.LTR)
 
 /** One minute after the adhan, or five on the clock when the iqama is at a fixed time. */
-private fun MosqueConfig.withIqama(p: Prayer, step: Int): MosqueConfig {
+internal fun MosqueConfig.withIqama(p: Prayer, step: Int): MosqueConfig {
     val fixed = iqamaFixed[p] ?: return copy(iqamaMinutes = iqamaMinutes + (p to (iqamaOf(p) + step).coerceIn(1, 60)))
     return copy(iqamaFixed = iqamaFixed + (p to fixed.plusMinutes(5L * step).coerceIn(MosqueConfig.fixedIqamaRange(p))))
 }
 
 /** Starts from today's iqama, rounded up to five minutes. The minutes are kept for switching back. */
-private fun MosqueConfig.toggleFixedIqama(p: Prayer, adhan: LocalTime): MosqueConfig {
+internal fun MosqueConfig.toggleFixedIqama(p: Prayer, adhan: LocalTime): MosqueConfig {
     if (p in iqamaFixed) return copy(iqamaFixed = iqamaFixed - p)
     val minutes = (adhan.toSecondOfDay() / 60 + iqamaOf(p) + 4) / 5 * 5
     val time = LocalTime.of(minutes / 60 % 24, minutes % 60).coerceIn(MosqueConfig.fixedIqamaRange(p))
@@ -587,7 +587,7 @@ private inline fun <reified T : Enum<T>> T.step(by: Int): T = enumValues<T>().le
 private fun MosqueConfig.withTextPercent(t: HeaderText, step: Int) =
     copy(textPercents = textPercents + (t to (textPercent(t) + step).coerceIn(MosqueConfig.TEXT_PERCENTS)))
 
-private fun MosqueConfig.withAdjustment(p: Prayer, step: Int) =
+internal fun MosqueConfig.withAdjustment(p: Prayer, step: Int) =
     copy(adjustments = adjustments + (p to ((adjustments[p] ?: 0) + step).coerceIn(-15, 15)))
 
 internal val rowShape = RoundedCornerShape(14.dp)

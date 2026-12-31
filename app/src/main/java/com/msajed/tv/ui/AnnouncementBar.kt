@@ -76,7 +76,7 @@ internal fun WithBars(
     }
 }
 
-private fun Reminder.text(f: Formatters): String = when (this) {
+internal fun Reminder.text(f: Formatters): String = when (this) {
     is Reminder.EidPrayer -> "صلاة عيد ${if (adha) "الأضحى" else "الفطر"} " +
         when (daysLeft) { 0 -> "اليوم "; 1 -> "غداً "; else -> "" } + "الساعة ${f.timeOfDay(at.toLocalTime())}"
     is Reminder.Duha -> "وقت صلاة الضحى من ${f.timeOfDay(from.toLocalTime())} إلى ${f.timeOfDay(to.toLocalTime())}"

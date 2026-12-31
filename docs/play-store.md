@@ -45,7 +45,7 @@ python tools/store_graphics.py
 </div>
 
 ```
-dist/Msajed-TV-0.9.0.aab
+dist/Msajed-TV-0.10.0.aab
 ```
 
 <div dir="rtl">
@@ -66,13 +66,23 @@ dist/Msajed-TV-0.9.0.aab
 
 <div dir="rtl">
 
+## قبل إرسال النسخة 0.10.0
+
+هذه أول نسخة تعمل على الجوال، ولم يُرسل منها شيء إلى قوقل. يلزم قبل إرسالها:
+
+- **إقرار صلاحية الصور:** نصه المقبول يقول إن التطبيق للتلفزيون وحده. يُستبدل بالنص الجديد في قسم الإقرار أدناه. وقد يسأل المراجع لماذا لا يُستخدم منتقي الصور في الجوال. الجواب أن شاشات الجوال لا تطلب الصور أصلًا.
+- **وصف المتجر بالعربية والإنجليزية:** حُدّث في مجلد المواد، ولم يُنقل إلى اللوحة.
+- **لقطات الجوال:** تُستبدل لقطات التلفزيون الموضوعة في خانة الجوال بلقطات من شاشات الجوال.
+- **سياسة الخصوصية:** تُرفع إلى الفرع الرئيسي أولًا، لأن المتجر يعرضها منه.
+- **تعليمات المراجع:** أضيف إليها سطر الجوال.
+
 ## إعدادات التطبيق في اللوحة
 
 | الخانة | القيمة |
 |---|---|
 | اللغة الأساسية | العربية |
 | النوع | تطبيق مجاني، والتصنيف نمط الحياة |
-| الأجهزة | تلفزيون أندرويد، ويُضاف من الإعدادات المتقدمة ثم أنواع الأجهزة |
+| الأجهزة | تلفزيون أندرويد، ومعه الجوال من النسخة 0.10.0. يُضاف التلفزيون من الإعدادات المتقدمة ثم أنواع الأجهزة |
 | البلدان | السعودية وحدها، لأن الأماكن وطريقة الحساب والتحقق من المنطقة الزمنية خاصة بها |
 | الإعلانات | لا |
 | الفئة العمرية | ١٣ سنة فأكثر، وليس موجهًا للأطفال |
@@ -107,12 +117,13 @@ https://github.com/zahmee/msajed-tv/blob/main/PRIVACY_POLICY.md
 </div>
 
 ```
-No login. The app checks the device clock and works only in the Riyadh time zone.
-1. Set the TV time zone to Riyadh (GMT+3) and keep date and time automatic.
-2. Open the app. On the setup page press DOWN to the button at the bottom, then OK to save.
+No login. Phone: choose a town, the times open.
+TV: works only in the Riyadh time zone.
+1. Set the TV time zone to Riyadh (GMT+3), date and time automatic.
+2. On the setup page press DOWN to the button at the bottom, then OK to save.
 3. If a page shows the date and time with two buttons, press LEFT, then OK, to confirm.
 4. The prayer display opens. Long press OK: settings. BACK twice: home.
-The screen stays on after setup because staff start it to show prayer times all day.
+The TV screen stays on after setup because staff start it to show prayer times all day.
 ```
 
 <div dir="rtl">
@@ -126,7 +137,7 @@ The screen stays on after setup because staff start it to show prayer times all 
 </div>
 
 ```
-TV app used with a remote only. The photo picker opens on TV, but the D-pad cannot reach its pictures (tested on a Google TV emulator, Android 16). On request the app reads only mosque notices in a "Msajed" folder and its own settings picture.
+Used on mosque displays only; the phone screens never ask for it. On TV the photo picker opens, but the D-pad cannot reach its pictures (tested, Android 16). On request the app reads only notices in a "Msajed" folder and its own settings picture.
 ```
 
 <div dir="rtl">
@@ -147,11 +158,11 @@ TV app used with a remote only. The photo picker opens on TV, but the D-pad cann
 
 ## الاختبار المغلق
 
-أُرسل للمراجعة في ٣١ ديسمبر ٢٠٢٦ بالحزمة نفسها (الرقم الداخلي ١١)، والبلد السعودية وحدها. النشر المُدار مطفأ، فيبدأ الاختبار تلقائيًا فور موافقة قوقل. رابط الاشتراك لا يعمل قبلها.
+أُرسل للمراجعة في ٣١ ديسمبر ٢٠٢٦ بالحزمة نفسها (الرقم الداخلي ١١)، والبلد السعودية وحدها. قُبل في اليوم نفسه خلال دقائق، وهو متاح للمختبرين المختارين. هذا قبول للاختبار المغلق وحده، ولا يفتح النشر العام. النشر المُدار مطفأ، فكل ما يُقبل بعد إرساله يصل إلى المختبرين مباشرة.
 
-يختار المسار الواحد مختبريه من القوائم البريدية أو من مجموعات قوقل، ولا يجمع بينهما. والمختبر خارج البلدان المحددة للمسار لا يستطيع الاشتراك. والتطبيق يشترط جهاز تلفزيون، فلا يُثبَّت على الجوال، ومن يقبل الدعوة دون أن يستخدمه قد لا يفيد عند طلب النشر.
+يختار المسار الواحد مختبريه من القوائم البريدية أو من مجموعات قوقل، ولا يجمع بينهما. والمختبر خارج البلدان المحددة للمسار لا يستطيع الاشتراك. والنسخة 0.9.0 تشترط جهاز تلفزيون، فلا تُثبَّت على الجوال، ومن يقبل الدعوة دون أن يستخدمه قد لا يفيد عند طلب النشر.
 
-حسابات المطورين الشخصية الجديدة تحتاج ١٢ مختبرًا يبقون مشتركين ١٤ يومًا متصلة قبل طلب النشر العام. الشرط بعدد المشتركين لا بعدد الأجهزة، ولا تذكر صفحة قوقل أن على كل مختبر أن يملك تلفزيونًا. لكنها تقول إن ضعف تفاعل المختبرين قد يطيل الاختبار، ويُسأل المطور عن استخدامهم وملاحظاتهم عند طلب النشر. والتطبيق لا يُثبَّت إلا على تلفزيون أو جهاز عرض فيه متجر قوقل، ومنطقته الزمنية الرياض.
+حسابات المطورين الشخصية الجديدة تحتاج ١٢ مختبرًا يبقون مشتركين ١٤ يومًا متصلة قبل طلب النشر العام. الشرط بعدد المشتركين لا بعدد الأجهزة، ولا تذكر صفحة قوقل أن على كل مختبر أن يملك تلفزيونًا. لكنها تقول إن ضعف تفاعل المختبرين قد يطيل الاختبار، ويُسأل المطور عن استخدامهم وملاحظاتهم عند طلب النشر. والنسخة 0.10.0 تُثبَّت على الجوال أيضًا، فيستطيع المختبر بلا تلفزيون أن يستخدمها فعلًا.
 
 الشرط مكتوب للحسابات الشخصية وحدها. ويمكن تحويل الحساب الشخصي إلى حساب منشأة: يحتاج موقعًا موثقًا ورقم D-U-N-S المجاني، ولا رجعة فيه. لم نتأكد أن التحويل يرفع الشرط عن تطبيق أُنشئ قبله.
 

@@ -27,8 +27,8 @@ android {
         applicationId = "com.msajed.tv"
         minSdk = 26 // Android 8.0 — covers nearly all Android TV boxes; java.time without desugaring
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.9.0"
+        versionCode = 12
+        versionName = "0.10.0"
         buildConfigField("String", "RELEASE_DATE", "\"2026-12-31\"") // shown in the About page; release.ps1 checks it
     }
 

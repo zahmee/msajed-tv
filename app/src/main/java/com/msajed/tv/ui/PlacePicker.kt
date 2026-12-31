@@ -48,7 +48,7 @@ import com.msajed.tv.domain.Places
 import com.msajed.tv.domain.Region
 import kotlin.math.roundToInt
 
-private enum class Group(val arabic: String, val kinds: Set<PlaceKind>) {
+internal enum class Group(val arabic: String, val kinds: Set<PlaceKind>) {
     CITIES("المحافظات والمدن", setOf(PlaceKind.GOVERNORATE, PlaceKind.TOWN)),
     DISTRICTS("أحياء المدن", setOf(PlaceKind.DISTRICT)),
     VILLAGES("القرى والهجر", setOf(PlaceKind.VILLAGE)),
@@ -139,7 +139,7 @@ internal fun PlacePicker(places: Places, start: Place?, f: Formatters, onPick: (
 }
 
 /** Tells apart the many places that share a name: the city of a district, the town nearest a village. */
-private fun describe(p: Place, places: Places, f: Formatters, withRegion: Boolean): String {
+internal fun describe(p: Place, places: Places, f: Formatters, withRegion: Boolean): String {
     val near = when (p.kind) {
         PlaceKind.DISTRICT -> "حي في ${p.city}"
         PlaceKind.VILLAGE -> places.nearestMain(p.latitude, p.longitude)?.let { (town, km) ->

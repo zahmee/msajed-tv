@@ -1,4 +1,7 @@
-The first version of Mosque Screen on Google Play.
+New screens for phones and tablets:
 
-• Adhan and iqama times with the Umm al-Qura method, without internet.
-• Eight designs, announcements and pictures of the mosque, and adhkar after the prayer.
+• Prayer times with a countdown to the adhan and iqama, today and the days ahead.
+• Adhkar after the prayer, in the morning and in the evening.
+• Touch settings, and a preview of the mosque screen.
+
+The TV display is unchanged.

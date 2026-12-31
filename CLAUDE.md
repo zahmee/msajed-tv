@@ -1,4 +1,4 @@
-# Msajed — Mosque prayer-times display for Android TV / Google TV
+# Msajed — Mosque prayer-times display for Android TV / Google TV, with phone screens
 
 ## Communicating with the owner (Ahmed)
 - Reply in Arabic.
@@ -51,7 +51,15 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Auto-start after boot (`BootReceiver`) needs SYSTEM_ALERT_WINDOW; `install-tv.ps1` grants it via
   `appops`. Power-cycle test passed on the Chromecast (2026-11-02); repeat on the production box.
 
-## Implemented (v0.9.0, versionCode 11)
+## Implemented (v0.10.0, versionCode 12)
+- Phone and tablet screens (0.10.0): `ui/phone/`, one app and one APK. `data/DeviceKind.kt` decides: not a television, and a finger touchscreen
+  (or a computer). `MainActivity.App` opens `PhoneApp` when there is no config yet or the config was saved by the phone screens (`phone_screens`
+  key, `SettingsSnapshot.phone`); a touch panel already set up as a display stays one, and the
+  first phone page can turn a new one into a display ("جهاز معلّق في مسجد؟"). That key is not a setting: never put it in `put`/`encode`.
+  Tabs: times (`domain/NextEvent.kt` = next adhan or iqama), adhkar (same `Content`), settings (saved at once, no Save button). "عرض شاشة المسجد"
+  shows the real display letterboxed at 960x540dp in landscape. Only foundation and tv-material `Text`: material3 stays out.
+  Phone screens only show a notice for a foreign time zone or a clock that disagrees with the network; the display keeps its full guards.
+  No notifications, no adhan sound, no pictures, no link between phone and TV. The TV was compared picture by picture with 0.9.0: identical
 - Adaptive launcher icon with a mosque clock and a matching Arabic TV banner.
 - Eight persisted home layouts: CLASSIC (green/gold mihrab), NIGHT (navy table), LIGHT (ivory grid), RIWAQ (sandstone prayer arcade), ZELLIJ (teal tile clock and prayer ledger),
   RIWAQ_CRESCENT, RIWAQ_MINARET and RIWAQ_LANTERN (night arcades with illustrated centres).
@@ -149,8 +157,8 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
   same key, so the store must be given our key before its first release. `PrivacyScreen` (in `AboutScreen.kt`) and `PRIVACY_POLICY.md` go together.
   The Android 16 photo picker opens on TV but the D-pad can't reach its pictures, so READ_MEDIA_IMAGES stays, with a declaration
 - Remote: MENU / SETTINGS key or long-press OK → settings; BACK in settings → cancel
-- Landscape only; layout designed for 960×540dp (1080p TV at xhdpi)
-- 110 unit tests (clock trust, announcements, reminders, settings transfer, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
+- The display is landscape only (set in code, not in the manifest, since phones turn); layout designed for 960×540dp (1080p TV at xhdpi)
+- 119 unit tests (device kind, next adhan or iqama, clock trust, announcements, reminders, settings transfer, displayed texts, settings persistence and storage failure, places list, Hijri corrections, all main places × 12 months,
   overlap precedence, phase engine, Friday, adhkar, Ramadan + Hijri offset, adjustments, clock and zone
   guards, coordinate parsing, remaining-time wording)
 
@@ -159,6 +167,7 @@ PhaseEngine is pure Kotlin (java.time only) and unit-tested — keep it that way
 - Start: `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd MsajedTV`
 - Preview any moment (debug builds only — shifts the app clock, not the device):
   `adb shell am start -S -n com.msajed.tv/.MainActivity --es demo_at 2026-11-06T12:15:00`
+- Phone AVD `MsajedPhone` = system-images;android-35;google_apis_playstore;x86_64, pixel_7. Turn it with `adb shell wm user-rotation lock 0|1`
 - Long-press OK: `adb shell input keyevent --longpress 23`
 - adb key events come from a virtual device, so D-pad up/down only moves the cursor inside a text
   field (a real remote moves focus). Use Tab (`input keyevent 61`) to leave a text field in tests.

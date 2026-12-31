@@ -8,7 +8,7 @@
 
 <div dir="rtl">
 
-تطبيق مجاني ومفتوح المصدر يعرض مواقيت الصلاة على شاشة التلفزيون في المسجد. يعمل دون إنترنت، ويُضبط كله بالريموت، بلا حساب ولا إعلانات ولا اشتراك.
+تطبيق مجاني ومفتوح المصدر يعرض مواقيت الصلاة على شاشة التلفزيون في المسجد، وله شاشات خاصة بالجوال. يعمل دون إنترنت، ويُضبط على التلفزيون كله بالريموت، بلا حساب ولا إعلانات ولا اشتراك.
 
 صُمم لمساجد المملكة العربية السعودية، ويحسب المواقيت على الجهاز نفسه بطريقة أم القرى.
 
@@ -106,6 +106,25 @@
 - يتحقق من ساعة الجهاز، ولا يعرض المواقيت إذا شك في صحتها حتى يؤكدها المستخدم.
 - يُبقي الشاشة مضاءة، ولا يخرج منها زر الرجوع إلا بضغطتين متتاليتين، حتى لا تُغلق بالخطأ.
 
+## على الجوال
+
+الملف نفسه يُثبَّت على الجوال، ويفتح عليه بشاشات تناسب اللمس:
+
+- **المواقيت:** عد تنازلي للأذان ثم للإقامة، وجدول اليوم مع التنقل بين الأيام.
+- **الأذكار:** أذكار ما بعد الصلاة والصباح والمساء بمراجعها.
+- **الإعدادات:** المكان، وإقامة مسجدك، والتاريخ الهجري، والألوان. تُحفظ فورًا.
+- **عرض شاشة المسجد** كما تظهر على التلفزيون.
+
+لا يرسل التطبيق تنبيهات، ولا يؤذّن، ولا يتحكم الجوال في التلفزيون.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/phone-times.jpg" alt="المواقيت والعد التنازلي على الجوال" width="240"><br>المواقيت</td>
+    <td align="center"><img src="docs/images/phone-adhkar.jpg" alt="الأذكار على الجوال" width="240"><br>الأذكار</td>
+    <td align="center"><img src="docs/images/phone-settings.jpg" alt="الإعدادات على الجوال" width="240"><br>الإعدادات</td>
+  </tr>
+</table>
+
 ## التصاميم
 
 <table>
@@ -157,7 +176,8 @@
 
 ## الجهاز المناسب
 
-- تلفزيون أو جهاز عرض بنظام أندرويد ٨ أو أحدث، مع ريموت. لا يصلح التطبيق للجوال.
+- للمسجد: تلفزيون أو جهاز عرض بنظام أندرويد ٨ أو أحدث، مع ريموت.
+- للاستخدام الشخصي: جوال أو جهاز لوحي بنظام أندرويد ٨ أو أحدث.
 - إذا كان المسجد بلا إنترنت فاختر جهازًا فيه بطارية للساعة الداخلية. بدونها قد تخطئ الساعة بعد انقطاع الكهرباء، فيطلب التطبيق تأكيد الوقت قبل عرض المواقيت.
 
 ## حالة المشروع
@@ -203,7 +223,7 @@
 
 ## English
 
-Msajed TV is a free, open-source prayer-times display for mosque TVs. It runs on Android TV and Google TV, works fully offline, and is set up entirely with the remote. No account, no ads, no subscription.
+Msajed TV is a free, open-source prayer-times display for mosque TVs. It runs on Android TV and Google TV, works fully offline, and is set up entirely with the remote. On a phone or tablet the same file opens touch screens with the times, the adhkar and the settings. No account, no ads, no subscription.
 
 It is made for mosques in Saudi Arabia: times are calculated on the device with the Umm al-Qura method. The interface is in Arabic.
 
@@ -250,7 +270,7 @@ The app is in its trial phase. Compare the times with the official Umm al-Qura c
 
 ### Build and install
 
-Requirements: JDK 21, Android SDK Platform 37, and an Android TV device or emulator running Android 8.0 (API 26) or later.
+Requirements: JDK 21, Android SDK Platform 37, and an Android TV device, phone or emulator running Android 8.0 (API 26) or later.
 
 Run the tests and build a debug APK on Windows:
 

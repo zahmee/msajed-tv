@@ -162,6 +162,16 @@ class SettingsRepositoryTest {
         assertEquals(MosqueConfig().displayStyle, SettingsRepository.decode(SettingsRepository.encode(MosqueConfig()))!!.displayStyle)
     }
 
+    @Test fun aDisplayIsNotTakenForAPhoneAndAPhoneStaysOne() = runBlocking {
+        val store = MemoryStore()
+        SettingsRepository(store).save(MosqueConfig())
+        assertFalse(SettingsRepository(store).snapshot.first().phone)
+        SettingsRepository(store).save(MosqueConfig(), fromPhone = true)
+        SettingsRepository(store).save(everything)
+        assertTrue(SettingsRepository(store).snapshot.first().phone)
+        assertFalse("it does not travel to a TV", SettingsRepository.encode(everything).contains("phone_screens"))
+    }
+
     @Test fun strangeTextIsRefusedAndWildNumbersAreLimited() {
         val text = SettingsRepository.encode(everything)
         assertNull(SettingsRepository.decode(""))

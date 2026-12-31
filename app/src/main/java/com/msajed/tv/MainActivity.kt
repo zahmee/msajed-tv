@@ -2,9 +2,11 @@ package com.msajed.tv
 
 import android.content.Intent
 import android.content.ActivityNotFoundException
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -29,6 +31,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +52,7 @@ import androidx.tv.material3.Text
 import com.msajed.tv.data.SettingsRepository
 import com.msajed.tv.data.SettingsSnapshot
 import com.msajed.tv.data.DeviceClock
+import com.msajed.tv.data.DeviceKind
 import com.msajed.tv.data.HomeScreen
 import com.msajed.tv.data.SlidePictures
 import com.msajed.tv.domain.ClockAnchor
@@ -64,6 +68,7 @@ import com.msajed.tv.ui.SettingsScreen
 import com.msajed.tv.ui.Soft
 import com.msajed.tv.ui.StatusScreen
 import com.msajed.tv.ui.ClockVerificationScreen
+import com.msajed.tv.ui.phone.PhoneApp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.catch
@@ -78,6 +83,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A display is always landscape. A phone turns as its owner likes, except while it shows the display.
+        if (!DeviceKind.isHandheld(this)) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         val repo = SettingsRepository(applicationContext)
         val demoOffset = demoOffsetFrom(intent)
 
@@ -119,9 +126,27 @@ private fun App(repo: SettingsRepository, demoOffset: Duration) {
     var editing by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    /** Chosen on the first page of a touch device that hangs in a mosque. Saving from the setup then keeps it a display. */
+    var asDisplay by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val state = loaded ?: return // still reading settings (a few ms)
+    val context = LocalContext.current
+    val handheld = remember { DeviceKind.isHandheld(context) }
+    val onPhone = state.snapshot
+    if (handheld && onPhone != null && (onPhone.config == null && !asDisplay || onPhone.phone)) {
+        PhoneApp(onPhone, repo, demoOffset, onBecomeDisplay = { asDisplay = true }) { cfg, onLeave ->
+            Display(cfg, demoOffset, onPhone.clockAnchor, onPhone.lastGoodClock, repo, onOpenSettings = onLeave, onLeave = onLeave)
+        }
+        return
+    }
+    // A touch panel that is a display, by that choice or because it was set up before there were phone screens.
+    if (handheld) LocalActivity.current?.let {
+        SideEffect {
+            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            it.window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN) // the phone screens clear it
+        }
+    }
     // The display of a mosque must never sleep. Before the first setup there is no display yet, and the device may.
     val view = LocalView.current
     val awake = state.snapshot == null || state.snapshot.config != null
@@ -148,7 +173,11 @@ private fun App(repo: SettingsRepository, demoOffset: Duration) {
                     } finally { saving = false }
                 }
             },
-            onCancel = if (cfg != null) ({ editing = false; saveError = null }) else null,
+            onCancel = when {
+                cfg != null -> ({ editing = false; saveError = null })
+                asDisplay -> ({ asDisplay = false; saveError = null })
+                else -> null
+            },
             saving = saving,
             storageError = saveError,
             today = remember { ZonedDateTime.now((cfg ?: MosqueConfig()).zoneId).plus(demoOffset).toLocalDate() },
@@ -167,6 +196,8 @@ private fun Display(
     lastGoodClock: ClockAnchor?,
     repo: SettingsRepository,
     onOpenSettings: () -> Unit,
+    /** On a phone the display is one of the app's screens, and BACK returns from it at once. */
+    onLeave: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val now by rememberNow(cfg.zoneId, demoOffset)
@@ -215,6 +246,7 @@ private fun Display(
     }
     BackHandler {
         when {
+            onLeave != null -> onLeave()
             HomeScreen.isOurs(context) -> Unit
             leaving -> activity?.finish()
             else -> leaving = true
@@ -286,7 +318,7 @@ private fun Display(
 
 /** Ticks on every wall-clock second boundary. */
 @Composable
-private fun rememberNow(zone: ZoneId, offset: Duration): State<ZonedDateTime> =
+internal fun rememberNow(zone: ZoneId, offset: Duration): State<ZonedDateTime> =
     produceState(initialValue = ZonedDateTime.now(zone).plus(offset), zone, offset) {
         while (true) {
             value = ZonedDateTime.now(zone).plus(offset)

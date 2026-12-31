@@ -4,7 +4,7 @@
 
 آخر تحديث: ٣١ ديسمبر ٢٠٢٦
 
-تنطبق هذه السياسة على تطبيق «شاشة المسجد» لتلفزيونات أندرويد وأجهزة العرض، من تطوير مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات. ومعرّف التطبيق:
+تنطبق هذه السياسة على تطبيق «شاشة المسجد» لتلفزيونات أندرويد وأجهزة العرض والجوالات، من تطوير مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات. ومعرّف التطبيق:
 
 `com.msajed.tv`
 
@@ -14,7 +14,7 @@
 
 ## ما يُحفظ على الجهاز
 
-- إعدادات المسجد: اسمه ومكانه وأوقات الإقامة والمظهر وبقية الخيارات.
+- الإعدادات: المكان الذي اخترته، واسم المسجد وأوقات إقامته، والمظهر وبقية الخيارات.
 - الإعلانات التي تكتبها، ونسخ من الصور التي تحضرها لعرضها.
 - آخر وقت موثوق لساعة الجهاز، ليعرف التطبيق بعد انقطاع الكهرباء هل ما زالت صحيحة.
 
@@ -22,7 +22,7 @@
 
 ## الصلاحيات
 
-كلها اختيارية، ويعمل عرض المواقيت بدونها.
+كلها اختيارية، ويعمل عرض المواقيت بدونها. وشاشات الجوال لا تطلب منها إلا الموقع التقريبي.
 
 - **الموقع التقريبي:** يُقرأ مرة واحدة عند ضغطك زر تحديد الموقع في الإعدادات، لحساب المواقيت على الجهاز. لا يُقرأ في الخلفية. ويمكنك بدلًا منه اختيار المدينة من القائمة أو كتابة الإحداثيات.
 - **الصور:** تُطلب عند ضغطك زر إحضار الصور أو استعادة الإعدادات فقط. يبحث التطبيق في مجلد واحد اسمه مذكور في الشاشة وينسخ صوره إليه، ويبحث عن الصورة التي حُفظت فيها الإعدادات. لا ينسخ صورًا أخرى.
@@ -61,13 +61,13 @@
 
 Last updated: December 31, 2026
 
-This policy covers the Android TV app "شاشة المسجد" (`com.msajed.tv`), developed by CDIT (مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات), Saudi Arabia.
+This policy covers the app "شاشة المسجد" (`com.msajed.tv`) for Android TVs, phones and tablets, developed by CDIT (مؤسسة إبداع التطوير والبرمجة لتقنية المعلومات), Saudi Arabia.
 
 **Summary.** The app does not collect, send or share any data. It does not ask for internet access. It has no accounts, no advertising, no analytics and no tracking.
 
-**Kept on the device only:** the settings of the mosque (name, place, iqama times, appearance), the announcements you type, copies of the pictures you bring in, and the last moment the device's clock was known to be right. None of it leaves the device or enters the system backup.
+**Kept on the device only:** the settings (the place you chose, the name and iqama times of the mosque, appearance), the announcements you type, copies of the pictures you bring in, and the last moment the device's clock was known to be right. None of it leaves the device or enters the system backup.
 
-**Permissions, all optional:**
+**Permissions, all optional.** The phone screens ask only for the approximate location.
 
 - *Approximate location:* read once when you press the button that detects the location, to calculate prayer times on the device. Never read in the background. You can choose a town or type coordinates instead.
 - *Photos:* asked for only when you press the button that brings in pictures or restores settings. The app looks in one folder, named on the screen, and copies its pictures; it also looks for the picture that carries saved settings. It copies no others.

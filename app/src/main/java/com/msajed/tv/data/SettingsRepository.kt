@@ -31,6 +31,8 @@ data class SettingsSnapshot(
     val config: MosqueConfig?,
     val clockAnchor: ClockAnchor?,
     val lastGoodClock: ClockAnchor? = null,
+    /** Set up on the phone screens. A touch panel set up as a display before there were any stays a display. */
+    val phone: Boolean = false,
 )
 
 /** Persists the mosque configuration on the device; survives reboots and power cuts. */
@@ -40,7 +42,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     val snapshot: Flow<SettingsSnapshot> = store.data.map { p ->
         SettingsSnapshot(if (p[CONFIGURED] == true) p.toConfig() else null,
             p.anchor(CLOCK_WALL, CLOCK_ELAPSED, CLOCK_BOOT),
-            p.anchor(GOOD_WALL, GOOD_ELAPSED, GOOD_BOOT))
+            p.anchor(GOOD_WALL, GOOD_ELAPSED, GOOD_BOOT),
+            phone = p[PHONE] == true)
     }
 
     suspend fun confirmClock(anchor: ClockAnchor) {
@@ -71,8 +74,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         return ClockAnchor(w, e, b)
     }
 
-    suspend fun save(c: MosqueConfig) {
-        store.edit { it.put(c) }
+    suspend fun save(c: MosqueConfig, fromPhone: Boolean = false) {
+        store.edit {
+            it.put(c)
+            if (fromPhone) it[PHONE] = true
+        }
     }
 
     companion object {
@@ -195,6 +201,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             DateStyle.entries.firstOrNull { it.name == this[key] } ?: DateStyle.NAME
 
         private val CONFIGURED = booleanPreferencesKey("configured")
+        /** About this device, so it is not in [put]: it never travels to another one. */
+        private val PHONE = booleanPreferencesKey("phone_screens")
         private val NAME = stringPreferencesKey("mosque_name")
         private val CITY = stringPreferencesKey("city")
         private val LAT = doublePreferencesKey("lat")

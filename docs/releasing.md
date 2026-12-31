@@ -15,8 +15,8 @@ app/build.gradle.kts
 ```
 
 ```kotlin
-versionCode = 11
-versionName = "0.9.0"
+versionCode = 12
+versionName = "0.10.0"
 buildConfigField("String", "RELEASE_DATE", "\"2026-12-31\"")
 ```
 
@@ -29,7 +29,7 @@ buildConfigField("String", "RELEASE_DATE", "\"2026-12-31\"")
 </div>
 
 ```
-docs/releases/0.9.0.md
+docs/releases/0.10.0.md
 ```
 
 <div dir="rtl">
